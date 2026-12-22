@@ -34,10 +34,10 @@ export interface AccordionGalleryProps {
 }
 
 const DEFAULT_ITEMS: AccordionGalleryItem[] = [
-  { image: 'https://raw.githubusercontent.com/PafkoRoki/KamienLagoon/main/public/images/Wiz1.jpg', label: 'Żółcino Peninsula', link: '#' },
-  { image: 'https://raw.githubusercontent.com/PafkoRoki/KamienLagoon/main/public/images/Wiz2.jpg', label: 'Potencjał inwestycji', link: '#' },
-  { image: 'https://raw.githubusercontent.com/PafkoRoki/KamienLagoon/main/public/images/Wiz3.jpg', label: 'Kładka dla pieszych', link: '#' },
-  { image: 'https://raw.githubusercontent.com/PafkoRoki/KamienLagoon/main/public/images/Wiz4.jpg', label: 'Kładka dla pieszych', link: '#' }
+  { image: `${import.meta.env.BASE_URL}images/Wiz1.jpg`, label: 'Żółcino Peninsula' },
+  { image: `${import.meta.env.BASE_URL}images/Wiz2.jpg`, label: 'Potencjał inwestycji' },
+  { image: `${import.meta.env.BASE_URL}images/Wiz3.jpg`, label: 'Kładka dla pieszych' },
+  { image: `${import.meta.env.BASE_URL}images/Wiz4.jpg`, label: 'Kładka dla pieszych' }
 ];
 
 const AccordionGallery = ({

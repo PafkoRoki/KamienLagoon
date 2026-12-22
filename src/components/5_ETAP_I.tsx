@@ -1,6 +1,3 @@
-"use client";
-
-import { useState } from "react";
 import "./5_ETAP.css";
 
 import KDW from "../data/KDW";
@@ -11,211 +8,218 @@ import MW2 from "../data/MW2";
 import UMW4 from "../data/UMW4";
 import ZL8 from "../data/ZL8";
 
-type Language = "pl" | "en" | "de";
+import PlotPrice from "./PlotPrice";
+import { useLanguage, type Language } from "../lib/language";
+import {
+  categoryColors,
+  categoryNames,
+  formatArea,
+  formatPlotCount,
+  isInfrastructure,
+  parseArea,
+  plotRowId,
+  translateStatus,
+  type CategoryId,
+} from "../lib/parcels";
 
-type ParcelProperties = {
-  id?: string;
-  numer?: string;
-  area?: string | number;
+type Plot = {
+  numer: string;
+  area?: string;
   status?: string;
-  price?: string | number;
+  price?: string;
 };
 
-type Feature = {
-  properties?: ParcelProperties;
-};
-
-type Category = {
-  name: string;
+type PlotGroup = {
+  id: CategoryId | "OTHER";
   color: string;
-  data: {
-    features: Feature[];
-  };
+  plots: Plot[];
+  total: number;
 };
 
-const categoryIcons: Record<string, string> = {
-  KDW: "https://raw.githubusercontent.com/PafkoRoki/KamienLagoon/main/public/icons/KDW.png",
-  KS7: "https://raw.githubusercontent.com/PafkoRoki/KamienLagoon/main/public/icons//KS7.png",
-  MN5: "https://raw.githubusercontent.com/PafkoRoki/KamienLagoon/main/public/icons/MN5.png",
-  MR6: "https://raw.githubusercontent.com/PafkoRoki/KamienLagoon/main/public/icons/MR6.png",
-  MW2: "https://raw.githubusercontent.com/PafkoRoki/KamienLagoon/main/public/icons/MW2.png",
-  UMW4: "https://raw.githubusercontent.com/PafkoRoki/KamienLagoon/main/public/icons/UMW4.png",
-  ZL8: "https://raw.githubusercontent.com/PafkoRoki/KamienLagoon/main/public/icons/ZL8.png",
-};
+const readPlots = (data: unknown): Plot[] =>
+  (data as { features: { properties: Plot }[] }).features.map(({ properties }) => properties);
 
+const makeGroup = (id: PlotGroup["id"], color: string, plots: Plot[]): PlotGroup => ({
+  id,
+  color,
+  plots,
+  total: plots.reduce((sum, { area }) => sum + parseArea(area), 0),
+});
 
-const languages: Language[] = ["pl", "en", "de"];
-
-const categories: Category[] = [
-  { name: "KDW", color: "#2d2d2d", data: KDW as Category["data"] },
-  { name: "KS7", color: "#2f6670", data: KS7 as Category["data"] },
-  { name: "MN5", color: "#4e848f", data: MN5 as Category["data"] },
-  { name: "MR6", color: "#6ea4ae", data: MR6 as Category["data"] },
-  { name: "MW2", color: "#8ec4cf", data: MW2 as Category["data"] },
-  { name: "UMW4", color: "#afe6f1", data: UMW4 as Category["data"] },
-  { name: "ZL8", color: "#708f70", data: ZL8 as Category["data"] },
+const allPlots: [CategoryId, Plot[]][] = [
+  ["UMW4", readPlots(UMW4)],
+  ["MW2", readPlots(MW2)],
+  ["MR6", readPlots(MR6)],
+  ["MN5", readPlots(MN5)],
+  ["KS7", readPlots(KS7)],
+  ["KDW", readPlots(KDW)],
+  ["ZL8", readPlots(ZL8)],
 ];
+
+// Działki pod zabudowę od największej grupy.
+const buildingGroups = allPlots
+  .map(([id, plots]) =>
+    makeGroup(id, categoryColors[id], plots.filter(({ status }) => !isInfrastructure(status))),
+  )
+  .filter(({ plots }) => plots.length > 0)
+  .sort((a, b) => b.total - a.total);
+
+// Drogi (także te wewnątrz grup), parking i las w jednej grupie na końcu.
+const otherGroup = makeGroup(
+  "OTHER",
+  categoryColors.KDW,
+  allPlots.flatMap(([, plots]) => plots.filter(({ status }) => isInfrastructure(status))),
+);
+
+const buildingCount = buildingGroups.reduce((sum, { plots }) => sum + plots.length, 0);
+const buildingArea = buildingGroups.reduce((sum, { total }) => sum + total, 0);
 
 const translations = {
   pl: {
-    eyebrow: "05 — Etapy inwestycji",
+    eyebrow: "04 — Etapy inwestycji",
     title: "ETAP I",
-    description:
-      "Sprawdź dostępne działki, ich powierzchnię, status oraz cenę.",
+    description: (plots: string, hectares: string) =>
+      `${plots} pod zabudowę, razem ok. ${hectares} ha. Rozwiń grupę, aby zobaczyć pojedyncze działki.`,
+    other: "Drogi, parking i las",
+    items: (count: number) => `${count} poz.`,
+    from: "od",
+    to: "do",
     number: "Numer",
     area: "Powierzchnia",
-    status: "Status",
+    status: "Przeznaczenie",
     price: "Cena",
+    map: "Mapa",
+    plan: "zasięg na planie inwestycji",
     available: "Dostępna",
-    unavailable: "Niedostępna",
-    stage2: "DRUGI ETAP",
-    soon: "Wkrótce więcej działek",
   },
   en: {
-    eyebrow: "05 — Investment Stages",
+    eyebrow: "04 — Investment Stages",
     title: "STAGE I",
-    description:
-      "Check the available plots, their area, status and price.",
+    description: (plots: string, hectares: string) =>
+      `${plots} for development, approx. ${hectares} ha in total. Expand a group to see individual plots.`,
+    other: "Roads, car park and woodland",
+    items: (count: number) => `${count} items`,
+    from: "from",
+    to: "to",
     number: "Number",
     area: "Area",
-    status: "Status",
+    status: "Land use",
     price: "Price",
+    map: "Map",
+    plan: "extent on the site plan",
     available: "Available",
-    unavailable: "Unavailable",
-    stage2: "SECOND PHASE",
-    soon: "More plots coming soon",
   },
   de: {
-    eyebrow: "05 — Investitionsphasen",
+    eyebrow: "04 — Investitionsphasen",
     title: "PHASE I",
-    description:
-      "Prüfe verfügbare Grundstücke, ihre Fläche, den Status und den Preis.",
+    description: (plots: string, hectares: string) =>
+      `${plots} für die Bebauung, insgesamt ca. ${hectares} ha. Öffnen Sie eine Gruppe, um einzelne Grundstücke zu sehen.`,
+    other: "Straßen, Parkplatz und Wald",
+    items: (count: number) => `${count} Flächen`,
+    from: "von",
+    to: "bis",
     number: "Nummer",
     area: "Fläche",
-    status: "Status",
+    status: "Nutzung",
     price: "Preis",
+    map: "Karte",
+    plan: "Umfang im Lageplan",
     available: "Verfügbar",
-    unavailable: "Nicht verfügbar",
-    stage2: "ZWEITE PHASE",
-    soon: "Weitere Grundstücke folgen bald",
   },
-} satisfies Record<Language, Record<string, string>>;
+} satisfies Record<Language, unknown>;
 
-export default function Spis() {
-  const [language, setLanguage] = useState<Language>("pl");
-  const [selectedFeature, setSelectedFeature] =
-    useState<Feature | null>(null);
+type Etap1Props = {
+  selectedPlot: string | null;
+  onShowOnMap: (numer: string) => void;
+};
 
+export default function Etap1({ selectedPlot, onShowOnMap }: Etap1Props) {
+  const { language } = useLanguage();
   const t = translations[language];
+  const hectares = (buildingArea / 10_000).toLocaleString(language, { maximumFractionDigits: 1 });
 
   return (
     <section id="Etap_1" className="spis section">
       <div className="spis__container container">
         <header className="spis__header">
           <p className="spis__eyebrow">{t.eyebrow}</p>
-
-          <div className="spis__languages" aria-label="Wybór języka">
-            {languages.map((item) => (
-              <button
-                key={item}
-                type="button"
-                className={language === item ? "is-active" : ""}
-                aria-pressed={language === item}
-                onClick={() => setLanguage(item)}
-              >
-                {item.toUpperCase()}
-              </button>
-            ))}
-          </div>
         </header>
 
         <div className="spis__content">
           <div className="spis__intro">
             <h2>{t.title}</h2>
-            <p className="spis__description">{t.description}</p>
+            <p className="spis__description">
+              {t.description(formatPlotCount(buildingCount, language), hectares)}
+            </p>
           </div>
 
-           <img
-              src="https://raw.githubusercontent.com/PafkoRoki/KamienLagoon/main/public/icons/Etap_1.png"
-              alt="Opis zdjęcia"
-              className="spis__image"
-            />
+          <img
+            src={`${import.meta.env.BASE_URL}icons/Etap_1.png`}
+            alt={`${t.title}: ${t.plan}`}
+            className="spis__image"
+          />
 
-          <div className="spis__tables">
-            {categories.map((category) => (
-              <div className="spis__category" key={category.name}>
-                <div className="spis__category-header">
-                  <div className="spis__category-title">
-                    <img
-                      src={categoryIcons[category.name]}
-                      alt={`Zakres ${category.name}`}
-                      className="spis__category-icon"
-                    />
+          <div className="plot-groups">
+            {[...buildingGroups, otherGroup].map(({ id, color, plots, total }) => {
+              const isOther = id === "OTHER";
+              const areas = plots.map(({ area }) => parseArea(area));
 
-                    <h3>{category.name}</h3>
-                  </div>
+              return (
+                <details className="plot-group" key={id}>
+                  <summary>
+                    <span className="plot-group__color" style={{ backgroundColor: color }} />
+                    <span className="plot-group__name">
+                      <strong>{isOther ? t.other : categoryNames[language][id]}</strong>
+                      {!isOther && <span>{id}</span>}
+                    </span>
+                    <span className="plot-group__count">
+                      {isOther ? t.items(plots.length) : formatPlotCount(plots.length, language)}
+                    </span>
+                    <span className="plot-group__range">
+                      {!isOther &&
+                        `${t.from} ${formatArea(Math.min(...areas))} ${t.to} ${formatArea(Math.max(...areas))} m²`}
+                    </span>
+                    <strong className="plot-group__total">{formatArea(total)} m²</strong>
+                    <span className="plot-group__toggle" aria-hidden="true" />
+                  </summary>
 
-                  <span>{category.data.features.length} działek</span>
-                </div>
+                  <div className="spis__table-wrapper">
+                    <table className={`parcel-table ${isOther ? "" : "parcel-table--group"}`}>
+                      <thead>
+                        <tr>
+                          <th>{t.number}</th>
+                          <th>{t.area}</th>
+                          <th>{t.status}</th>
+                          <th>{isOther ? t.map : t.price}</th>
+                        </tr>
+                      </thead>
 
-                <div className="spis__table-wrapper">
-                  <table className="parcel-table">
-                    <thead>
-                      <tr>
-                        <th>{t.number}</th>
-                        <th>{t.area}</th>
-                        <th>{t.status}</th>
-                        <th>{t.price}</th>
-                      </tr>
-                    </thead>
-
-                    <tbody>
-                      {category.data.features.map((feature, index) => {
-                        const properties = feature.properties ?? {};
-                        const key = properties.id ?? `${category.name}-${index}`;
-
-                        return (
+                      <tbody>
+                        {plots.map((plot) => (
                           <tr
-                            key={key}
-                            className={
-                              selectedFeature === feature ? "is-selected" : ""
-                            }
-                            onClick={() => setSelectedFeature(feature)}
+                            key={plot.numer}
+                            id={plotRowId(plot.numer)}
+                            className={selectedPlot === plot.numer ? "is-selected" : ""}
+                            onClick={() => onShowOnMap(plot.numer)}
                           >
-                            <td>{properties.numer ?? "-"}</td>
-                            <td>
-                              {properties.area
-                                ? `${properties.area} m²`
-                                : "-"}
-                            </td>
+                            <td>{plot.numer}</td>
+                            <td>{plot.area ? `${plot.area} m²` : "-"}</td>
                             <td>
                               <span className="parcel-status">
-                                {properties.status ??
-                                  (language === "pl"
-                                    ? t.available
-                                    : language === "en"
-                                      ? t.available
-                                      : t.available)}
+                                {plot.status ? translateStatus(plot.status, language) : t.available}
                               </span>
                             </td>
                             <td>
-                              {properties.price
-                                ? `${properties.price} PLN`
-                                : "-"}
+                              <PlotPrice {...plot} onShowOnMap={() => onShowOnMap(plot.numer)} />
                             </td>
                           </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="spis__ending">
-            <h3>{t.stage2}</h3>
-            <p>{t.soon}</p>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </details>
+              );
+            })}
           </div>
         </div>
       </div>

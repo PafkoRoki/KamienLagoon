@@ -3,9 +3,10 @@
 import { useState } from "react";
 import "./5_ETAP.css";
 
-import ALL from "../data/parcels";
 
-type Language = "pl" | "en" | "de";
+import PlotPrice from "./PlotPrice";
+import { useLanguage, type Language } from "../lib/language";
+import { translateStatus } from "../lib/parcels";
 
 type ParcelProperties = {
   id?: string;
@@ -27,59 +28,81 @@ type Category = {
   };
 };
 
-const languages: Language[] = ["pl", "en", "de"];
-
+// Etap II to teren inwestycji poza Etapem I. Powierzchnia wyliczona z granic EGiB, w przybliżeniu.
 const categories: Category[] = [
-  { name: "Całość inwestycji", color: "#2d2d2d", data: ALL as Category["data"] }
+  {
+    name: "ETAP II",
+    color: "#2d2d2d",
+    data: {
+      features: [
+        {
+          properties: {
+            id: "ETAP II",
+            area: "162 500",
+            status: "W trakcie przygotowania",
+          },
+        },
+      ],
+    },
+  },
 ];
 
 const translations = {
   pl: {
-    eyebrow: "05 — Etapy inwestycji",
+    eyebrow: "04 — Etapy inwestycji",
     title: "ETAP II",
+    approx: "ok.",
+    site: "Teren Etapu II",
     description:
       "Sprawdź dostępne działki, ich powierzchnię, status oraz cenę.",
     number: "Numer",
     area: "Powierzchnia",
     status: "Status",
     price: "Cena",
+    plan: "zasięg na planie inwestycji",
     available: "Dostępna",
     unavailable: "Niedostępna",
-    stage2: "DRUGI ETAP",
+    stage2: "ETAP II",
     soon: "Wkrótce więcej działek",
   },
   en: {
-    eyebrow: "05 — Investment Stages",
+    eyebrow: "04 — Investment Stages",
     title: "STAGE II",
+    approx: "approx.",
+    site: "Stage II site",
     description:
       "Check the available plots, their area, status and price.",
     number: "Number",
     area: "Area",
     status: "Status",
     price: "Price",
+    plan: "extent on the site plan",
     available: "Available",
     unavailable: "Unavailable",
-    stage2: "SECOND PHASE",
+    stage2: "STAGE II",
     soon: "More plots coming soon",
   },
   de: {
-    eyebrow: "05 — Investitionsphasen",
+    eyebrow: "04 — Investitionsphasen",
     title: "PHASE II",
+    approx: "ca.",
+    site: "Gelände der Phase II",
     description:
       "Prüfe verfügbare Grundstücke, ihre Fläche, den Status und den Preis.",
     number: "Nummer",
     area: "Fläche",
     status: "Status",
     price: "Preis",
+    plan: "Umfang im Lageplan",
     available: "Verfügbar",
     unavailable: "Nicht verfügbar",
-    stage2: "ZWEITE PHASE",
+    stage2: "PHASE II",
     soon: "Weitere Grundstücke folgen bald",
   },
 } satisfies Record<Language, Record<string, string>>;
 
 export default function Spis() {
-  const [language, setLanguage] = useState<Language>("pl");
+  const { language } = useLanguage();
   const [selectedFeature, setSelectedFeature] =
     useState<Feature | null>(null);
 
@@ -90,20 +113,6 @@ export default function Spis() {
       <div className="spis__container container">
         <header className="spis__header">
           <p className="spis__eyebrow">{t.eyebrow}</p>
-
-          <div className="spis__languages" aria-label="Wybór języka">
-            {languages.map((item) => (
-              <button
-                key={item}
-                type="button"
-                className={language === item ? "is-active" : ""}
-                aria-pressed={language === item}
-                onClick={() => setLanguage(item)}
-              >
-                {item.toUpperCase()}
-              </button>
-            ))}
-          </div>
         </header>
 
         <div className="spis__content">
@@ -113,8 +122,8 @@ export default function Spis() {
           </div>
 
            <img
-              src="https://raw.githubusercontent.com/PafkoRoki/KamienLagoon/main/public/icons/Etap_2.png"
-              alt="Opis zdjęcia"
+              src={`${import.meta.env.BASE_URL}icons/Etap_2.png`}
+              alt={`${t.title}: ${t.plan}`}
               className="spis__image"
             />
 
@@ -122,8 +131,7 @@ export default function Spis() {
             {categories.map((category) => (
               <div className="spis__category" key={category.name}>
                 <div className="spis__category-header">
-                  <h3>{category.name}</h3>
-                  <span>{category.data.features.length} działek</span>
+                  <h3>{t.site}</h3>
                 </div>
 
                 <div className="spis__table-wrapper">
@@ -150,26 +158,21 @@ export default function Spis() {
                             }
                             onClick={() => setSelectedFeature(feature)}
                           >
-                            <td>{properties.numer ?? "-"}</td>
+                            <td>{properties.numer ?? t.title}</td>
                             <td>
                               {properties.area
-                                ? `${properties.area} m²`
+                                ? `${t.approx} ${properties.area} m²`
                                 : "-"}
                             </td>
                             <td>
                               <span className="parcel-status">
-                                {properties.status ??
-                                  (language === "pl"
-                                    ? t.available
-                                    : language === "en"
-                                      ? t.available
-                                      : t.available)}
+                                {properties.status
+                                  ? translateStatus(properties.status, language)
+                                  : t.available}
                               </span>
                             </td>
                             <td>
-                              {properties.price
-                                ? `${properties.price} PLN`
-                                : "-"}
+                              <PlotPrice {...properties} isStage />
                             </td>
                           </tr>
                         );

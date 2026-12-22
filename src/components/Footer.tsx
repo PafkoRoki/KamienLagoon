@@ -1,16 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
+import { EMAIL, PHONE, PHONE_HREF } from "../lib/contact";
+import { useLanguage, type Language } from "../lib/language";
 import "./Footer.css";
 
 gsap.registerPlugin(ScrollTrigger);
-
-type Language = "pl" | "en" | "de";
-
-const languages: Language[] = ["pl", "en", "de"];
 
 const content = {
   pl: {
@@ -18,15 +16,12 @@ const content = {
     contactTitle: "Kontakt",
     links: [
       ["O NAS", "#about"],
-      ["MODEL", "#model"],
-      ["GALERIA", "#gallery"],
       ["LOKALIZACJA", "#location"],
+      ["GALERIA", "#gallery"],
+      ["KONTAKT", "#contact"],
     ],
     brand: ["Żółcino", "Lagoon", "Twoje", "miejsce."],
     description: "NATURA, CISZA I PRZESTRZEŃ.",
-    email: "E-MAIL",
-    placeholder: "Twój adres e-mail",
-    send: "WYŚLIJ",
     rights: "WSZELKIE PRAWA ZASTRZEŻONE",
     back: "WRÓĆ NA GÓRĘ ↑",
   },
@@ -35,15 +30,12 @@ const content = {
     contactTitle: "Contact",
     links: [
       ["ABOUT", "#about"],
-      ["MODEL", "#model"],
-      ["GALLERY", "#gallery"],
       ["LOCATION", "#location"],
+      ["GALLERY", "#gallery"],
+      ["CONTACT", "#contact"],
     ],
     brand: ["Żółcino", "Lagoon", "Your", "place."],
     description: "NATURE, SILENCE AND SPACE.",
-    email: "E-MAIL",
-    placeholder: "Your e-mail address",
-    send: "SEND",
     rights: "ALL RIGHTS RESERVED",
     back: "BACK TO TOP ↑",
   },
@@ -52,15 +44,12 @@ const content = {
     contactTitle: "Kontakt",
     links: [
       ["ÜBER UNS", "#about"],
-      ["MODELL", "#model"],
-      ["GALERIE", "#gallery"],
       ["LAGE", "#location"],
+      ["GALERIE", "#gallery"],
+      ["KONTAKT", "#contact"],
     ],
     brand: ["Żółcino", "Lagoon", "Dein", "Ort."],
     description: "NATUR, RUHE UND FREIRAUM.",
-    email: "E-MAIL",
-    placeholder: "Deine E-Mail-Adresse",
-    send: "SENDEN",
     rights: "ALLE RECHTE VORBEHALTEN",
     back: "NACH OBEN ↑",
   },
@@ -73,16 +62,13 @@ const socials = [
 ];
 
 export default function Footer() {
-  const [language, setLanguage] = useState<Language>("pl");
+  const { language } = useLanguage();
   const copy = content[language] as {
     linksTitle: string;
     contactTitle: string;
     links: string[][];
     brand: string[];
     description: string;
-    email: string;
-    placeholder: string;
-    send: string;
     rights: string;
     back: string;
   };
@@ -169,22 +155,6 @@ export default function Footer() {
                 </a>
               ))}
             </nav>
-
-            <div className="footer__language">
-              <div className="footer__languages" aria-label="Language selection">
-                {languages.map((item) => (
-                  <button
-                    key={item}
-                    type="button"
-                    className={language === item ? "is-active" : ""}
-                    onClick={() => setLanguage(item)}
-                    aria-pressed={language === item}
-                  >
-                    {item.toUpperCase()}
-                  </button>
-                ))}
-              </div>
-            </div>
           </div>
 
           <div className="footer__column footer__contact">
@@ -198,22 +168,10 @@ export default function Footer() {
               ))}
             </nav>
 
-            <form
-              className="footer__email"
-              onSubmit={(event) => event.preventDefault()}
-            >
-              <label htmlFor="footer-email">{copy.email}</label>
-
-              <div className="footer__email-row">
-                <input
-                  id="footer-email"
-                  type="email"
-                  placeholder={copy.placeholder}
-                  required
-                />
-                <button type="submit">{copy.send} ↗</button>
-              </div>
-            </form>
+            <address className="footer__direct">
+              <a href={PHONE_HREF}>{PHONE}</a>
+              <a href={`mailto:${EMAIL}`}>{EMAIL}</a>
+            </address>
           </div>
         </div>
 

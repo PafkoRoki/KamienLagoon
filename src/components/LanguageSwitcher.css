@@ -1,0 +1,31 @@
+.language-switcher {
+  display: flex;
+  gap: 0.15rem;
+}
+
+.language-switcher button {
+  min-width: 40px;
+  height: 40px;
+  color: var(--sea-light);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition:
+    background 0.3s var(--ease),
+    color 0.3s var(--ease);
+}
+
+.language-switcher button:hover {
+  color: var(--white);
+}
+
+.language-switcher button[aria-pressed="true"] {
+  background: var(--white);
+  color: var(--navy);
+}
+
+.language-switcher button:focus-visible {
+  outline: 2px solid var(--white);
+  outline-offset: 2px;
+}

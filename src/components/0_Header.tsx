@@ -1,53 +1,86 @@
-import CardNav from './CardNav'
-import './0_Header.css'
+import CardNav, { type CardNavItem } from './CardNav'
+import LanguageSwitcher from './LanguageSwitcher'
+import { useLanguage, type Language } from '../lib/language'
+import { EMAIL, PHONE, PHONE_HREF } from '../lib/contact'
 import logo from '../assets/logo.svg'
+import './0_Header.css'
 
-  const items = [
+const base = import.meta.env.BASE_URL
+
+const labels = {
+  pl: {
+    about: 'O inwestycji', project: 'Projekt', contact: 'Kontakt',
+    location: 'LOKALIZACJA', stage1: 'ETAP I', stage2: 'ETAP II', developers: 'DLA DEWELOPERÓW',
+    ask: 'ZAPYTAJ O OFERTĘ', map: 'MAPA DZIAŁEK', model: 'MODEL', call: 'Zadzwoń', write: 'Napisz',
+    open: 'Otwórz menu', close: 'Zamknij menu',
+  },
+  en: {
+    about: 'About', project: 'Project', contact: 'Contact',
+    location: 'LOCATION', stage1: 'STAGE I', stage2: 'STAGE II', developers: 'FOR DEVELOPERS',
+    ask: 'GET IN TOUCH', map: 'PLOT MAP', model: 'MODEL', call: 'Call', write: 'Email',
+    open: 'Open menu', close: 'Close menu',
+  },
+  de: {
+    about: 'Über das Projekt', project: 'Projekt', contact: 'Kontakt',
+    location: 'LAGE', stage1: 'PHASE I', stage2: 'PHASE II', developers: 'FÜR BAUTRÄGER',
+    ask: 'ANFRAGE STELLEN', map: 'GRUNDSTÜCKSKARTE', model: 'MODELL', call: 'Anrufen', write: 'E-Mail an',
+    open: 'Menü öffnen', close: 'Menü schließen',
+  },
+}
+
+function createItems(language: Language): CardNavItem[] {
+  const t = labels[language]
+  const colors = { bgColor: 'var(--navy)', textColor: 'var(--white)' }
+  const section = (label: string, id: string) => ({ label, href: `${base}#${id}`, ariaLabel: label })
+
+  return [
     {
-      label: "About",
-      bgColor: "var(--navy)",
-      textColor: "var(--white)",
+      label: t.about,
+      ...colors,
       links: [
-        { label: "LOCATION", href: "/KamienLagoon/#location", ariaLabel: "Location" },
-        { label: "ETAP I", href: "/KamienLagoon/#Etap_1", ariaLabel: "Etap 1" },
-        { label: "ETAP II", href: "/KamienLagoon/#Etap_2", ariaLabel: "Etap 2" },
-        { label: "FOR DEVELOPERS", href: "/KamienLagoon/#dev", ariaLabel: "Information for developers" }
-      ]
+        section(t.location, 'location'),
+        section(t.stage1, 'Etap_1'),
+        section(t.stage2, 'Etap_2'),
+        section(t.developers, 'dev'),
+      ],
     },
     {
-      label: "Projects", 
-      bgColor: "var(--navy)",
-      textColor: "var(--white)",
-      links: [
-        { label: "INTERACTIVE MAP", href: "/KamienLagoon/#map", ariaLabel: "Interactive map" },
-        { label: "3D MODEL", href: "/KamienLagoon/#model", ariaLabel: "3D model" }
-      ]
+      label: t.project,
+      ...colors,
+      links: [section(t.map, 'map')],
     },
     {
-      label: "Contact",
-      bgColor: "var(--navy)", 
-      textColor: "var(--white)",
+      label: t.contact,
+      ...colors,
       links: [
-        { label: "790 820 114", href: "tel:+48790820114", ariaLabel: "Call 790 820 114" },
-        { label: "EMAIL ✉", href: "mailto:eranpro@wp.pl", ariaLabel: "Email eranpro@wp.pl" }
-      ]
-    }
-  ];
+        section(t.ask, 'contact'),
+        { label: PHONE, href: PHONE_HREF, ariaLabel: `${t.call}: ${PHONE}` },
+        { label: 'E-MAIL ✉', href: `mailto:${EMAIL}`, ariaLabel: `${t.write}: ${EMAIL}` },
+      ],
+    },
+  ]
+}
+
+// Stałe tablice, żeby animacja menu nie była tworzona od nowa przy każdym renderze.
+const items = { pl: createItems('pl'), en: createItems('en'), de: createItems('de') }
 
 function Header() {
+  const { language } = useLanguage()
+
   return (
-<div>
-    <CardNav
-      logo={logo}
-      logoAlt="Company Logo"
-      items={items}
-      baseColor="var(--navy)"
-      menuColor="var(--white)"
-      buttonBgColor="var(--navy)"
-      buttonTextColor="var(--navy)"
-      ease="power3.out"
+    <header>
+      <CardNav
+        logo={logo}
+        logoAlt="Żółcino Peninsula"
+        items={items[language]}
+        openLabel={labels[language].open}
+        closeLabel={labels[language].close}
+        actions={<LanguageSwitcher />}
+        baseColor="var(--navy)"
+        menuColor="var(--white)"
+        ease="power3.out"
       />
-</div>
+    </header>
   )
 }
 

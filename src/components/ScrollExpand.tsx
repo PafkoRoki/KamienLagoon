@@ -47,6 +47,32 @@ export interface ScrollExpandProps {
   [key: string]: unknown;
 }
 
+// Ćwiartka superelipsy |x|^4 + |y|^4 = 1: krzywizna 0 na styku z prostą, czyli ciągłość G2.
+const CORNER_STEPS = 16;
+const CORNER = Array.from({ length: CORNER_STEPS + 1 }, (_, i) => {
+  const angle = (i / CORNER_STEPS) * (Math.PI / 2);
+  return [
+    1 - Math.sqrt(Math.max(0, Math.cos(angle))),
+    1 - Math.sqrt(Math.max(0, Math.sin(angle))),
+  ];
+});
+
+/** Prostokąt odsunięty od krawędzi o ix/iy procent, z narożnikami G2 o promieniu r px. */
+function squircleInset(ix: number, iy: number, r: number): string {
+  if (r <= 0) return `inset(${iy}% ${ix}%)`;
+
+  const near = (inset: number, d: number) => `calc(${inset}% + ${(d * r).toFixed(2)}px)`;
+  const far = (inset: number, d: number) => `calc(${100 - inset}% - ${(d * r).toFixed(2)}px)`;
+  const reversed = [...CORNER].reverse();
+
+  return `polygon(${[
+    ...CORNER.map(([x, y]) => `${near(ix, x)} ${near(iy, y)}`),
+    ...reversed.map(([x, y]) => `${far(ix, x)} ${near(iy, y)}`),
+    ...CORNER.map(([x, y]) => `${far(ix, x)} ${far(iy, y)}`),
+    ...reversed.map(([x, y]) => `${near(ix, x)} ${far(iy, y)}`),
+  ].join(', ')})`;
+}
+
 const ScrollExpand: React.FC<ScrollExpandProps> = ({
   src = '',
   mediaType = 'image',
@@ -110,7 +136,7 @@ const ScrollExpand: React.FC<ScrollExpandProps> = ({
     const ix = Math.max(0, (100 - w) / 2);
     const iy = Math.max(0, (100 - h) / 2);
     const r = c.startRadius + (c.endRadius - c.startRadius) * e;
-    frame.style.clipPath = `inset(${iy}% ${ix}% ${iy}% ${ix}% round ${r}px)`;
+    frame.style.clipPath = squircleInset(ix, iy, r);
 
     media.style.transform = `scale(${c.mediaZoom + (1 - c.mediaZoom) * e})`;
 

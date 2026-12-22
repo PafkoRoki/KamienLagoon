@@ -24,29 +24,6 @@
   text-transform: uppercase;
 }
 
-.location__languages {
-  display: flex;
-  gap: 0.35rem;
-}
-
-.location__languages button {
-  padding: 0.45rem 0.65rem;
-  border: 1px solid var(--line);
-  color: var(--muted);
-  font-size: 0.7rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  transition:
-    background 0.3s var(--ease),
-    color 0.3s var(--ease);
-}
-
-.location__languages button:hover,
-.location__languages button.is-active {
-  background: var(--navy);
-  color: var(--white);
-}
-
 .location__content {
   display: grid;
   grid-template-columns: minmax(0, 1.4fr) minmax(260px, 0.6fr);

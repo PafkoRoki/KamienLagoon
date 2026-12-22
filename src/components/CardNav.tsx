@@ -25,8 +25,9 @@ export interface CardNavProps {
   ease?: string;
   baseColor?: string;
   menuColor?: string;
-  buttonBgColor?: string;
-  buttonTextColor?: string;
+  openLabel?: string;
+  closeLabel?: string;
+  actions?: React.ReactNode;
 }
 
 const CardNav: React.FC<CardNavProps> = ({
@@ -37,8 +38,9 @@ const CardNav: React.FC<CardNavProps> = ({
   ease = 'power3.out',
   baseColor = '#fff',
   menuColor,
-  buttonBgColor,
-  buttonTextColor
+  openLabel = 'Open menu',
+  closeLabel = 'Close menu',
+  actions
 }) => {
   const [isHamburgerOpen, setIsHamburgerOpen] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
@@ -104,6 +106,8 @@ const CardNav: React.FC<CardNavProps> = ({
   useLayoutEffect(() => {
     const tl = createTimeline();
     tlRef.current = tl;
+    // zmiana języka przy otwartym menu nie może go zwinąć
+    if (isHamburgerOpen) tl?.progress(1);
 
     return () => {
       tl?.kill();
@@ -141,7 +145,7 @@ const CardNav: React.FC<CardNavProps> = ({
   const toggleMenu = () => {
     const tl = tlRef.current;
     if (!tl) return;
-    if (!isExpanded) {
+    if (!isHamburgerOpen) {
       setIsHamburgerOpen(true);
       setIsExpanded(true);
       tl.play(0);
@@ -170,8 +174,8 @@ const CardNav: React.FC<CardNavProps> = ({
               }
             }}
             role="button"
-            aria-label={isExpanded ? 'Close menu' : 'Open menu'}
-            aria-expanded={isExpanded}
+            aria-label={isHamburgerOpen ? closeLabel : openLabel}
+            aria-expanded={isHamburgerOpen}
             tabIndex={0}
             style={{ color: menuColor || '#000' }}
           >
@@ -183,13 +187,7 @@ const CardNav: React.FC<CardNavProps> = ({
             <img src={logo} alt={logoAlt} className="logo" />
           </div>
 
-          <button
-            type="button"
-            className="card-nav-cta-button"
-            style={{ backgroundColor: buttonBgColor, color: buttonTextColor }}
-          >
-            Get Started
-          </button>
+          {actions && <div className="card-nav-actions">{actions}</div>}
         </div>
 
         <div className="card-nav-content" aria-hidden={!isExpanded}>
@@ -203,7 +201,7 @@ const CardNav: React.FC<CardNavProps> = ({
               <div className="nav-card-label">{item.label}</div>
               <div className="nav-card-links">
                 {item.links?.map((lnk, i) => (
-                  <a key={`${lnk.label}-${i}`} className="nav-card-link" href={lnk.href} aria-label={lnk.ariaLabel}>
+                  <a key={`${lnk.label}-${i}`} className="nav-card-link" href={lnk.href} aria-label={lnk.ariaLabel} onClick={toggleMenu}>
                     <GoArrowUpRight className="nav-card-link-icon" aria-hidden="true" />
                     {lnk.label}
                   </a>

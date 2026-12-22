@@ -1,0 +1,76 @@
+/*
+ * Narożniki o ciągłej krzywiźnie (G2).
+ *
+ * "squircle" to superelipsa |x|^4 + |y|^4 = 1. W punkcie styku z prostą jej
+ * krzywizna wynosi 0, więc łuk przechodzi w krawędź bez skoku krzywizny.
+ * Przeglądarki bez corner-shape rysują zwykły łuk okręgu (G1) o mniejszym promieniu.
+ */
+
+:root {
+  --radius-s: 5px;
+  --radius-m: 8px;
+  --radius-l: 11px;
+}
+
+@supports (corner-shape: squircle) {
+  /* superelipsa optycznie wygląda na ostrzejszą, stąd większe promienie */
+  :root {
+    --radius-s: 8px;
+    --radius-m: 12px;
+    --radius-l: 18px;
+  }
+
+  *,
+  *::before,
+  *::after {
+    corner-shape: squircle;
+  }
+}
+
+/* Duże ramki */
+.map__frame,
+.sketchfab-embed-wrapper,
+.footer__frame {
+  border-radius: var(--radius-l);
+}
+
+/* Panele */
+.card-nav,
+.map__popup .leaflet-popup-content-wrapper {
+  border-radius: var(--radius-m);
+}
+
+.card-nav-content {
+  border-radius: 0 0 var(--radius-m) var(--radius-m);
+}
+
+.spis__table-wrapper {
+  border-radius: var(--radius-m) var(--radius-m) 0 0;
+}
+
+/* Przyciski i drobne elementy */
+.nav-card,
+.language-switcher button,
+.contact__button,
+.map__legend button,
+.map__backgrounds,
+.map__reset,
+.map__frame .map__ask,
+.map__frame .leaflet-bar,
+.map__frame .leaflet-tooltip {
+  border-radius: var(--radius-s);
+}
+
+.map__backgrounds,
+.map__frame .leaflet-bar {
+  overflow: hidden;
+}
+
+.map__legend-color {
+  border-radius: 3px;
+}
+
+/* podpis źródła mapy nie wchodzi w zaokrąglony róg */
+.map__frame .leaflet-container .leaflet-control-attribution {
+  margin-right: var(--radius-m);
+}

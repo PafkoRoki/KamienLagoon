@@ -1,0 +1,146 @@
+.contact {
+  background: var(--bg);
+  color: var(--black);
+}
+
+.contact__container {
+  border-top: 1px solid var(--line);
+}
+
+.contact__header {
+  display: flex;
+  align-items: center;
+  min-height: 4rem;
+  padding: 1.25rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.contact__eyebrow {
+  color: var(--sea);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.contact__content {
+  display: grid;
+  gap: clamp(2.5rem, 6vw, 6rem);
+  padding: clamp(48px, 8vw, 120px) 0;
+}
+
+.contact__intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(260px, 0.6fr);
+  gap: clamp(40px, 8vw, 140px);
+  align-items: start;
+}
+
+.contact__intro h2 {
+  max-width: 850px;
+  font-family: var(--font-display);
+  /* jedno długie słowo musi zmieścić się w swojej kolumnie */
+  font-size: clamp(2.4rem, 5.8vw, 6rem);
+  font-weight: 700;
+  letter-spacing: -0.07em;
+  line-height: 0.88;
+}
+
+.contact__description {
+  max-width: 400px;
+  margin-top: 0.5rem;
+  color: var(--sea);
+  font-size: clamp(1rem, 1.4vw, 1.25rem);
+  line-height: 1.45;
+}
+
+.contact__channels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.contact__channel {
+  padding: 2rem 0;
+}
+
+.contact__channel + .contact__channel {
+  padding-left: clamp(1.25rem, 3vw, 3rem);
+  border-left: 1px solid var(--line);
+}
+
+.contact__channel h3 {
+  color: var(--sea);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.contact__value {
+  margin: 1rem 0 2rem;
+  font-size: clamp(1.4rem, 3vw, 2.75rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.contact__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.contact__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 1.4rem;
+  border: 1px solid var(--navy);
+  background: var(--navy);
+  color: var(--white);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.3s var(--ease),
+    color 0.3s var(--ease);
+}
+
+.contact__button:hover {
+  background: var(--sea);
+}
+
+.contact__button--secondary {
+  background: transparent;
+  color: var(--navy);
+}
+
+.contact__button--secondary:hover {
+  background: var(--navy);
+  color: var(--white);
+}
+
+.contact__button:focus-visible {
+  outline: 2px solid var(--sea);
+  outline-offset: 3px;
+}
+
+@media (max-width: 700px) {
+  .contact__intro {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+  }
+
+  .contact__channels {
+    grid-template-columns: 1fr;
+  }
+
+  .contact__channel + .contact__channel {
+    padding-left: 0;
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+}
