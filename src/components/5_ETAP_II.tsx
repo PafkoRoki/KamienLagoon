@@ -49,7 +49,7 @@ const categories: Category[] = [
 
 const translations = {
   pl: {
-    eyebrow: "04 — Etapy inwestycji",
+    eyebrow: "05 — Etapy inwestycji",
     title: "ETAP II",
     approx: "ok.",
     site: "Teren Etapu II",
@@ -66,7 +66,7 @@ const translations = {
     soon: "Wkrótce więcej działek",
   },
   en: {
-    eyebrow: "04 — Investment Stages",
+    eyebrow: "05 — Investment Stages",
     title: "STAGE II",
     approx: "approx.",
     site: "Stage II site",
@@ -83,7 +83,7 @@ const translations = {
     soon: "More plots coming soon",
   },
   de: {
-    eyebrow: "04 — Investitionsphasen",
+    eyebrow: "05 — Investitionsphasen",
     title: "PHASE II",
     approx: "ca.",
     site: "Gelände der Phase II",

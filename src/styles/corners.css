@@ -29,7 +29,7 @@
 
 /* Duże ramki */
 .map__frame,
-.sketchfab-embed-wrapper,
+.model__frame,
 .footer__frame {
   border-radius: var(--radius-l);
 }
@@ -44,6 +44,10 @@
   border-radius: 0 0 var(--radius-m) var(--radius-m);
 }
 
+.model__card {
+  border-radius: var(--radius-m);
+}
+
 .spis__table-wrapper {
   border-radius: var(--radius-m) var(--radius-m) 0 0;
 }
@@ -52,6 +56,9 @@
 .nav-card,
 .language-switcher button,
 .contact__button,
+.model__modes,
+.model__preview button,
+.model__zones button,
 .map__legend button,
 .map__backgrounds,
 .map__reset,
@@ -66,7 +73,8 @@
   overflow: hidden;
 }
 
-.map__legend-color {
+.map__legend-color,
+.model__zone-color {
   border-radius: 3px;
 }
 

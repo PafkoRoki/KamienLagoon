@@ -76,7 +76,7 @@ const buildingArea = buildingGroups.reduce((sum, { total }) => sum + total, 0);
 
 const translations = {
   pl: {
-    eyebrow: "04 — Etapy inwestycji",
+    eyebrow: "05 — Etapy inwestycji",
     title: "ETAP I",
     description: (plots: string, hectares: string) =>
       `${plots} pod zabudowę, razem ok. ${hectares} ha. Rozwiń grupę, aby zobaczyć pojedyncze działki.`,
@@ -93,7 +93,7 @@ const translations = {
     available: "Dostępna",
   },
   en: {
-    eyebrow: "04 — Investment Stages",
+    eyebrow: "05 — Investment Stages",
     title: "STAGE I",
     description: (plots: string, hectares: string) =>
       `${plots} for development, approx. ${hectares} ha in total. Expand a group to see individual plots.`,
@@ -110,7 +110,7 @@ const translations = {
     available: "Available",
   },
   de: {
-    eyebrow: "04 — Investitionsphasen",
+    eyebrow: "05 — Investitionsphasen",
     title: "PHASE I",
     description: (plots: string, hectares: string) =>
       `${plots} für die Bebauung, insgesamt ca. ${hectares} ha. Öffnen Sie eine Gruppe, um einzelne Grundstücke zu sehen.`,

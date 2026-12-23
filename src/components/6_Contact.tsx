@@ -5,7 +5,7 @@ import "./6_Contact.css";
 
 const content = {
   pl: {
-    eyebrow: "05 — Kontakt",
+    eyebrow: "06 — Kontakt",
     title: "POROZMAWIAJMY",
     description:
       "Zadzwoń lub napisz, a odpowiemy na pytania o działki, ceny i kolejne etapy. O konkretną działkę zapytasz też wprost z tabeli.",
@@ -17,7 +17,7 @@ const content = {
     copied: "Skopiowano",
   },
   en: {
-    eyebrow: "05 — Contact",
+    eyebrow: "06 — Contact",
     title: "LET’S TALK",
     description:
       "Call or write to us with any questions about plots, prices and upcoming stages. You can also ask about a specific plot directly from the table.",
@@ -29,7 +29,7 @@ const content = {
     copied: "Copied",
   },
   de: {
-    eyebrow: "05 — Kontakt",
+    eyebrow: "06 — Kontakt",
     title: "SPRECHEN WIR DARÜBER",
     description:
       "Rufen Sie an oder schreiben Sie uns bei Fragen zu Grundstücken, Preisen und weiteren Phasen. Ein bestimmtes Grundstück können Sie auch direkt in der Tabelle anfragen.",
