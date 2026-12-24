@@ -9,6 +9,7 @@ import "./2_Location.css";
 
 type Distance = {
   value: number;
+  accent?: boolean;
   label: string;
   separator?: string;
 };
@@ -18,7 +19,7 @@ const distances: Record<Language, Distance[]> = {
     { value: 4, label: "Centrum Kamienia Pomorskiego" },
     { value: 4, label: "Centrum Dziwnowa" },
     { value: 38, label: "Centrum Międzyzdrojów" },
-    { value: 230, label: "Centrum Berlina" },
+    { value: 230, label: "Centrum Berlina", accent: true },
     { value: 1, label: "Droga wojewódzka DW107" },
     { value: 19, label: "Droga ekspresowa S3" },
   ],
@@ -26,7 +27,7 @@ const distances: Record<Language, Distance[]> = {
     { value: 4, label: "Kamień Pomorski city centre" },
     { value: 4, label: "Dziwnów city centre" },
     { value: 38, label: "Międzyzdroje city centre" },
-    { value: 230, label: "Berlin city centre" },
+    { value: 230, label: "Berlin city centre", accent: true },
     { value: 1, label: "DW107 regional road" },
     { value: 19, label: "S3 expressway" },
   ],
@@ -34,7 +35,7 @@ const distances: Record<Language, Distance[]> = {
     { value: 4, label: "Stadtzentrum Kamień Pomorski" },
     { value: 4, label: "Stadtzentrum Dziwnów" },
     { value: 38, label: "Stadtzentrum Międzyzdroje" },
-    { value: 230, label: "Stadtzentrum Berlin" },
+    { value: 230, label: "Stadtzentrum Berlin", accent: true },
     { value: 1, label: "Regionalstraße DW107" },
     { value: 19, label: "Schnellstraße S3" },
   ],
@@ -119,7 +120,7 @@ function Location() {
           <div className="location__distances-grid">
             {distances[language].map((distance) => (
               <div
-                className="location__distance"
+                className={`location__distance ${distance.accent ? "location__distance--accent" : ""}`}
                 key={distance.label}
               >
                 <strong>

@@ -65,12 +65,13 @@ export function translateStatus(status: string, language: Language): string {
 export type CategoryId = "MN5" | "MR6" | "MW2" | "UMW4" | "KS7" | "KDW" | "ZL8" | "ETAP2";
 
 // Kolory nawiązują do oznaczeń z planów miejscowych: żółcie i brązy to
-// mieszkaniówka, czerwień usługi, zieleń las, szarości komunikacja.
+// mieszkaniówka, zieleń las, szarości komunikacja. Usługi mają morski kolor marki,
+// bo czerwień jest zarezerwowana dla akcentu (--bridge).
 export const categoryColors: Record<CategoryId, string> = {
-  MN5: "#f2cf63",
-  MR6: "#e0964a",
-  MW2: "#b9744f",
-  UMW4: "#d9605a",
+  MN5: "#ecce78",
+  MR6: "#d9a052",
+  MW2: "#a27350",
+  UMW4: "#3b7f8c",
   KS7: "#8b9aa3",
   KDW: "#d5dadb",
   ZL8: "#6fa463",

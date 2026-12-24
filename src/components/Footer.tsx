@@ -139,7 +139,8 @@ export default function Footer() {
             <h2>
               {copy.brand.map((line) => (
                 <span key={line}>
-                  {line}
+                  {line.replace(/\.$/, "")}
+                  {line.endsWith(".") && <span className="footer__dot">.</span>}
                   <br />
                 </span>
               ))}

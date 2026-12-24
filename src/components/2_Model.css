@@ -139,10 +139,15 @@
   position: relative;
   min-height: 52px;
   padding: 0.9rem 1.6rem;
-  background: var(--navy);
+  background: var(--bridge);
   color: var(--white);
   font-weight: 600;
   cursor: pointer;
+  transition: background 0.3s var(--ease);
+}
+
+.model__preview button:hover:enabled {
+  background: var(--bridge-deep);
 }
 
 .model__preview button:disabled {

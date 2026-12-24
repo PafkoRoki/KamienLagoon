@@ -91,10 +91,10 @@
   justify-content: center;
   min-height: 52px;
   padding: 0 1.6rem;
-  border: 1px solid var(--white);
+  border: 1px solid var(--bridge);
   border-radius: var(--radius-s);
-  background: var(--white);
-  color: var(--navy-deep);
+  background: var(--bridge);
+  color: var(--white);
   font-weight: 700;
   transition:
     background 0.3s var(--ease),
@@ -102,15 +102,18 @@
 }
 
 .hero__button:hover {
-  background: var(--sea-light);
+  border-color: var(--bridge-deep);
+  background: var(--bridge-deep);
 }
 
 .hero__button--outline {
+  border-color: var(--white);
   background: rgba(7, 29, 36, 0.35);
   color: var(--white);
 }
 
 .hero__button--outline:hover {
+  border-color: var(--white);
   background: var(--white);
   color: var(--navy-deep);
 }

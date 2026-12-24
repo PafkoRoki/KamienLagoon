@@ -125,7 +125,7 @@
 
   color: var(--white);
   font-family: var(--font-display);
-  font-size: clamp(6rem, 19vw, 22rem);
+  font-size: clamp(3.5rem, 19vw, 22rem);
   font-weight: 800;
   letter-spacing: -0.1em;
   line-height: 0.78;
@@ -215,7 +215,7 @@
 
   .footer__hero h1 {
     left: 20px;
-    font-size: 25vw;
+    font-size: 19vw;
   }
 
   .footer__bottom {
@@ -224,4 +224,8 @@
     gap: 0.6rem;
     padding: 1rem 20px;
   }
+}
+
+.footer__dot {
+  color: #d4574a; /* jaśniejsza czerwień kładki, czytelna na granacie */
 }

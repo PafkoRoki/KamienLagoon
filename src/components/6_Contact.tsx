@@ -75,7 +75,7 @@ export default function Contact() {
               <h3>{t.phone}</h3>
               <p className="contact__value">{PHONE}</p>
               <div className="contact__actions">
-                <a className="contact__button" href={PHONE_HREF}>
+                <a className="contact__button contact__button--accent" href={PHONE_HREF}>
                   {t.call}
                 </a>
               </div>

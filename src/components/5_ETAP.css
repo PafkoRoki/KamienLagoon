@@ -145,7 +145,14 @@
   color: var(--sea);
   font-weight: 600;
   text-decoration: underline;
-  text-underline-offset: 0.25em;
+  text-underline-offset: 0.3em;
+}
+
+/* W długiej tabeli akcent pojawia się dopiero po najechaniu; w Etapie II link jest jeden, więc ma go od razu. */
+.parcel-ask:hover,
+.spis__tables .parcel-ask {
+  text-decoration-color: var(--bridge);
+  text-decoration-thickness: 2px;
 }
 
 .parcel-ask:hover {
@@ -250,13 +257,6 @@
   .parcel-table td {
     padding: 0.6rem 0.25rem;
   }
-}
-
-.spis-image {
-  width: 100%;
-  height: auto;
-  display: block;
-  margin-top: 20px;
 }
 
 .spis__category-header {
@@ -371,7 +371,7 @@
   left: 0;
   width: 16px;
   height: 2px;
-  background: var(--navy);
+  background: var(--bridge);
   transition: transform 0.3s var(--ease);
 }
 

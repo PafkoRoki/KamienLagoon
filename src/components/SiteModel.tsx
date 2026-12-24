@@ -3,6 +3,7 @@ import { Canvas, useFrame, useLoader, useThree, type ThreeEvent } from "@react-t
 import { Line, OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 import modelUrl from "../assets/model/lagoon.glb?url";
@@ -532,7 +533,7 @@ function LagoonSurface({ mode }: { mode: ModelMode }) {
 }
 
 function Scene({ mode, selected, building, onSelect, onReady }: SiteModelProps) {
-  const { nodes } = useLoader(GLTFLoader, modelUrl) as unknown as { nodes: Record<string, THREE.Mesh> };
+  const { nodes } = useLoader(GLTFLoader, modelUrl, (loader) => loader.setMeshoptDecoder(MeshoptDecoder)) as unknown as { nodes: Record<string, THREE.Mesh> };
   const [textureNow, texturePlan] = useLoader(THREE.TextureLoader, [groundNow, groundPlan]);
   const invalidate = useThree((state) => state.invalidate);
   const [hovered, setHovered] = useState<Building | null>(null);

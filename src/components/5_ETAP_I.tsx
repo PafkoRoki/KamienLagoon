@@ -89,7 +89,6 @@ const translations = {
     status: "Przeznaczenie",
     price: "Cena",
     map: "Mapa",
-    plan: "zasięg na planie inwestycji",
     available: "Dostępna",
   },
   en: {
@@ -106,7 +105,6 @@ const translations = {
     status: "Land use",
     price: "Price",
     map: "Map",
-    plan: "extent on the site plan",
     available: "Available",
   },
   de: {
@@ -123,7 +121,6 @@ const translations = {
     status: "Nutzung",
     price: "Preis",
     map: "Karte",
-    plan: "Umfang im Lageplan",
     available: "Verfügbar",
   },
 } satisfies Record<Language, unknown>;
@@ -152,12 +149,6 @@ export default function Etap1({ selectedPlot, onShowOnMap }: Etap1Props) {
               {t.description(formatPlotCount(buildingCount, language), hectares)}
             </p>
           </div>
-
-          <img
-            src={`${import.meta.env.BASE_URL}icons/Etap_1.png`}
-            alt={`${t.title}: ${t.plan}`}
-            className="spis__image"
-          />
 
           <div className="plot-groups">
             {[...buildingGroups, otherGroup].map(({ id, color, plots, total }) => {

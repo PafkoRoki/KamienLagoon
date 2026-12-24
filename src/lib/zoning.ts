@@ -25,7 +25,7 @@ export const PLAN_URL = "https://mpzp.igeomap.pl/doc/kamienpomorski/kamienpom/15
 // Ustalenia z uchwały nr LIII/422/10 Rady Miejskiej w Kamieniu Pomorskim (§ 9).
 export const zoning: Zone[] = [
   {
-    id: "4UMW", symbol: "4 U,MW", color: "#d9605a", stages: "I",
+    id: "4UMW", symbol: "4 U,MW", color: "#3b7f8c", stages: "I",
     hectares: 3.69, height: 24, floors: 6, coverage: 45, green: 40, footprint: 16500,
     use: {
       pl: "Usługi, hotele, mieszkania",
@@ -39,7 +39,7 @@ export const zoning: Zone[] = [
     },
   },
   {
-    id: "2MW", symbol: "2 MW,U", color: "#b9744f", stages: "I + II",
+    id: "2MW", symbol: "2 MW,U", color: "#a27350", stages: "I + II",
     hectares: 5.77, height: 20, floors: 5, coverage: 45, green: 45, footprint: 25900,
     use: {
       pl: "Zabudowa wielorodzinna z usługami",
@@ -53,7 +53,7 @@ export const zoning: Zone[] = [
     },
   },
   {
-    id: "3MW", symbol: "3 MW,U", color: "#8a6bb0", stages: "II",
+    id: "3MW", symbol: "3 MW,U", color: "#7f7aa3", stages: "II",
     hectares: 5.2, height: 40, floors: 10, coverage: 45, green: 40, footprint: 23500,
     use: {
       pl: "Zabudowa wielorodzinna, hotele, usługi zdrowia",
@@ -67,7 +67,7 @@ export const zoning: Zone[] = [
     },
   },
   {
-    id: "1MW", symbol: "1 MW,U", color: "#d29a78", stages: "II",
+    id: "1MW", symbol: "1 MW,U", color: "#d6b99a", stages: "II",
     hectares: 1.52, height: 20, floors: 5, coverage: 45, green: 45, footprint: 6800,
     use: {
       pl: "Zabudowa wielorodzinna z usługami",
@@ -81,7 +81,7 @@ export const zoning: Zone[] = [
     },
   },
   {
-    id: "5MN", symbol: "5 MN", color: "#f2cf63", stages: "I",
+    id: "5MN", symbol: "5 MN", color: "#ecce78", stages: "I",
     hectares: 1.4, height: 12, floors: 3, coverage: 20, green: 50, footprint: 2800,
     use: {
       pl: "Zabudowa jednorodzinna wolnostojąca",
@@ -95,7 +95,7 @@ export const zoning: Zone[] = [
     },
   },
   {
-    id: "6MR", symbol: "6 MR", color: "#e0964a", stages: "I",
+    id: "6MR", symbol: "6 MR", color: "#d9a052", stages: "I",
     hectares: 1.66, height: 12, floors: 3, coverage: 20, green: 60, footprint: 3300,
     use: {
       pl: "Zabudowa zagrodowa, do 5 pokoi dla turystów",

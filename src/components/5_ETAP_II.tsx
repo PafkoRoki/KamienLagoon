@@ -59,7 +59,6 @@ const translations = {
     area: "Powierzchnia",
     status: "Status",
     price: "Cena",
-    plan: "zasięg na planie inwestycji",
     available: "Dostępna",
     unavailable: "Niedostępna",
     stage2: "ETAP II",
@@ -76,7 +75,6 @@ const translations = {
     area: "Area",
     status: "Status",
     price: "Price",
-    plan: "extent on the site plan",
     available: "Available",
     unavailable: "Unavailable",
     stage2: "STAGE II",
@@ -93,7 +91,6 @@ const translations = {
     area: "Fläche",
     status: "Status",
     price: "Preis",
-    plan: "Umfang im Lageplan",
     available: "Verfügbar",
     unavailable: "Nicht verfügbar",
     stage2: "PHASE II",
@@ -120,12 +117,6 @@ export default function Spis() {
             <h2>{t.title}</h2>
             <p className="spis__description">{t.description}</p>
           </div>
-
-           <img
-              src={`${import.meta.env.BASE_URL}icons/Etap_2.png`}
-              alt={`${t.title}: ${t.plan}`}
-              className="spis__image"
-            />
 
           <div className="spis__tables">
             {categories.map((category) => (

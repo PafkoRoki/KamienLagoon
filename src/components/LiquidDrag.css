@@ -50,6 +50,16 @@
   background: var(--sea-light);
 }
 
+/* „dalej” to jedyny akcent w galerii */
+.liquid-drag__arrow:not(.liquid-drag__prev) {
+  background: var(--bridge);
+  color: var(--white);
+}
+
+.liquid-drag__arrow:not(.liquid-drag__prev):hover {
+  background: var(--bridge-deep);
+}
+
 .liquid-drag__prev {
   right: calc(clamp(14px, 2vw, 28px) + 54px);
 }

@@ -2,6 +2,8 @@
 // Krawędź, załamanie i błyski jak w Liquid Drag (reactbits.dev), ale tło za taflą jest przezroczyste:
 // szkło rysuje kopię zdjęcia tylko przy krawędzi, dalej widać prawdziwą stronę.
 
+import { GOLDEN, liquidShape } from "./liquidShape";
+
 const vertex = `#version 300 es
 out vec2 uv;
 void main() {
@@ -23,8 +25,9 @@ uniform bool wide;
 const vec3 NAVY = vec3(0.027, 0.114, 0.141);
 const vec3 PAGE = vec3(0.953, 0.957, 0.945);
 
-float bell(float x) { return exp(-x * x); }
-
+const float CENTRE = ${GOLDEN};
+const float SEED = 5.6;
+${liquidShape}
 // tafla z logo; logo lekko wyprzedza krawędź, jak przedmioty w Liquid Drag
 vec3 pane(vec2 p, float split) {
   vec2 light = (p - vec2(0.5 - progress * 0.2, 0.42)) * vec2(aspect, 1.0);
@@ -58,10 +61,10 @@ vec3 hero(vec2 p, float split) {
 void main() {
   float amount = smoothstep(0.0, 0.18, min(progress, 1.0 - progress));
   float speed = clamp(velocity, -3.0, 3.0);
-  float y = uv.y - 0.5;
-  float bow = bell(y * 3.45);
+  float y = uv.y - CENTRE;
+  float bow = bulge(uv.y, CENTRE);
   float edge = 1.125 - 1.25 * progress
-    + amount * (cos(uv.y * 6.28 - 0.45) * 0.017 + 0.035 * speed - 0.185 * tanh(speed * 0.62) * bow);
+    + amount * (ripple(uv.y, SEED) + 0.035 * speed - tanh(speed * 0.62) * (0.2 * bow - 0.055 * echo(uv.y, CENTRE)));
   float d = uv.x - edge;
   float w = 1.0 + 0.08 * sin(uv.y * 5.4 - progress * 4.0) - 0.16 * bow;
   float x = d / w;
@@ -78,7 +81,7 @@ void main() {
   vec3 color = vec3(0.0);
   if (cover > 0.0) color = mix(pane(p, split), hero(p, split), open);
 
-  float ridge = x + 0.023 * cos(uv.y * 6.28) + 0.008 + 0.008 * sin(uv.y * 14.0);
+  float ridge = x + 0.008 + 1.3 * ripple(uv.y, SEED + 1.9);
   float glint = smoothstep(-1.25, 1.25, speed);
   float gleam = 0.19 * bell(ridge * 63.0) + 0.095 * bell(ridge * 34.0);
   gleam += mix(0.23, 0.035, glint) * bell((ridge + 0.083) * 90.0);

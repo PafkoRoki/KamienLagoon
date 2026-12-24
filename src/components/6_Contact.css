@@ -113,6 +113,16 @@
   background: var(--sea);
 }
 
+.contact__button--accent {
+  border-color: var(--bridge);
+  background: var(--bridge);
+}
+
+.contact__button--accent:hover {
+  border-color: var(--bridge-deep);
+  background: var(--bridge-deep);
+}
+
 .contact__button--secondary {
   background: transparent;
   color: var(--navy);

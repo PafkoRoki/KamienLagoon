@@ -207,10 +207,10 @@ const groupFeatures = (group: CategoryId): Feature[] =>
     ),
   );
 
-// Biała linia z ciemną obwódką jest widoczna na satelicie i na jasnej mapie.
+// Czerwień kładki (--bridge) z białą obwódką jest widoczna na satelicie i na jasnej mapie.
 const selectionLines: L.PathOptions[] = [
-  { color: "#102a32", weight: 7, fill: false },
-  { color: "#ffffff", weight: 3, fill: false },
+  { color: "#ffffff", weight: 8, fill: false },
+  { color: "#b5392b", weight: 4, fill: false },
 ];
 
 function plotStyle(

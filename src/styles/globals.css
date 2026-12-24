@@ -40,6 +40,10 @@ a {
   --sea-light: #8EAFB0;
   --sand: #D8CDBB;
 
+  /* Akcent: czerwień kładki. Jeden element w sekcji: najważniejszy przycisk, liczba albo zaznaczenie. */
+  --bridge: #B5392B;
+  --bridge-deep: #932B20;
+
   /* Text */
   --black: #182124;
   --muted: rgba(24, 33, 36, 0.68);

@@ -244,13 +244,13 @@
   justify-content: center;
   min-height: 44px;
   margin-top: 1rem;
-  background: var(--navy);
+  background: var(--bridge);
   color: var(--white);
   font-weight: 600;
 }
 
 .leaflet-container .map__ask:hover {
-  background: var(--sea);
+  background: var(--bridge-deep);
 }
 
 @media (max-width: 900px) {

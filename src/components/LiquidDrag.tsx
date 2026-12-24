@@ -1,6 +1,7 @@
 // Liquid Drag z React Bits (reactbits.dev/components/liquid-drag), dostosowany do zdjęć architektury:
 // zdjęcie wypełnia cały kadr zamiast stać na kolorowym tle, bez napisów.
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { liquidShape, nextWave } from '../lib/liquidShape';
 import './LiquidDrag.css';
 
 export type LiquidDragItem = {
@@ -46,10 +47,8 @@ out vec4 fragColor;
 uniform sampler2D imageA, imageB;
 uniform vec2 layoutA, layoutB;
 uniform vec3 effects;
-uniform float aspect, progress, velocity, pointerY;
-
-float bell(float x) { return exp(-x * x); }
-
+uniform float aspect, progress, velocity, centre, seed;
+${liquidShape}
 vec3 layer(sampler2D tex, vec2 p, float split, vec3 base) {
   vec2 dx = dFdx(p), dy = dFdy(p);
   vec4 c = textureGrad(tex, p, dx, dy);
@@ -71,18 +70,18 @@ vec3 slide(vec2 p, float offset, sampler2D photo, vec2 metrics, float split) {
 void main() {
   float amount = smoothstep(0.0, 0.18, min(progress, 1.0 - progress));
   float speed = clamp(velocity, -3.0, 3.0);
-  float y = uv.y - pointerY;
-  float bow = bell(y * 3.45);
-  float curl = cos(uv.y * 6.28 - 0.45) * 0.017;
-  float edge = 1.125 - 1.25 * progress + amount * (curl + 0.035 * speed - 0.185 * tanh(speed * 0.62) * bow);
+  float y = uv.y - centre;
+  float bow = bulge(uv.y, centre);
+  float curl = ripple(uv.y, seed);
+  float edge = 1.125 - 1.25 * progress + amount * (curl + 0.035 * speed - tanh(speed * 0.62) * (0.2 * bow - 0.055 * echo(uv.y, centre)));
   float d = uv.x - edge;
-  float w = 1.0 + 0.08 * sin(uv.y * 5.4 - progress * 4.0) - 0.16 * bow;
+  float w = 1.0 + 0.08 * sin(uv.y * 5.4 - progress * 4.0 + seed) - 0.16 * bow;
   float x = d / w;
   float lens = bell(x * (14.0 + 2.0 * bow));
   float band = bell(x * 6.2);
   vec2 p = uv;
   p.x += (x * 1.22 * lens - 0.004 * sin(x * 48.0) * band + 0.012 * speed * band) * amount * effects.x;
-  p.y += (y * 0.023 * lens + 0.013 * sin(uv.y * 7.5 + x * 21.0) * band) * amount * effects.x;
+  p.y += (y * 0.023 * lens + 0.013 * sin(uv.y * 7.5 + x * 21.0 + seed) * band) * amount * effects.x;
   float split = (0.006 * lens + 0.0018 * band) * effects.y * amount;
   float mixEdge = smoothstep(-0.014, 0.014, d);
   vec3 color;
@@ -91,7 +90,7 @@ void main() {
     vec3 other = slide(p, progress - 1.0, imageB, layoutB, split);
     color = mixEdge == 1.0 ? other : mix(color, other, mixEdge);
   }
-  float ridge = x + 0.023 * cos(uv.y * 6.28) + 0.008 + 0.008 * sin(uv.y * 14.0);
+  float ridge = x + 0.008 + 1.3 * ripple(uv.y, seed + 1.9);
   float glint = smoothstep(-1.25, 1.25, speed);
   float gleam = 0.19 * bell(ridge * 63.0) + 0.095 * bell(ridge * 34.0);
   gleam += mix(0.23, 0.035, glint) * bell((ridge + 0.083) * 90.0);
@@ -151,7 +150,8 @@ function createRenderer(canvas: HTMLCanvasElement, items: LiquidDragItem[], refr
     'aspect',
     'progress',
     'velocity',
-    'pointerY',
+    'centre',
+    'seed',
     'layoutA',
     'layoutB',
     'effects'
@@ -208,7 +208,7 @@ function createRenderer(canvas: HTMLCanvasElement, items: LiquidDragItem[], refr
   }
 
   return {
-    draw(position: number, speed: number, y: number, options: Settings, at: (n: number) => number) {
+    draw(position: number, speed: number, wave: { centre: number; seed: number }, options: Settings, at: (n: number) => number) {
       const { distortion, dispersion, shine } = options;
       const base = Math.floor(position);
       const progress = position - base;
@@ -236,7 +236,8 @@ function createRenderer(canvas: HTMLCanvasElement, items: LiquidDragItem[], refr
       gl.uniform1f(uniforms.aspect, canvas.width / canvas.height);
       gl.uniform1f(uniforms.progress, progress);
       gl.uniform1f(uniforms.velocity, speed);
-      gl.uniform1f(uniforms.pointerY, y);
+      gl.uniform1f(uniforms.centre, wave.centre);
+      gl.uniform1f(uniforms.seed, wave.seed);
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       return true;
@@ -330,7 +331,9 @@ export default function LiquidDrag({
     let position = shown.current;
     let target = shown.current;
     let velocity = 0;
-    let pointerY = 0.5;
+    let waves = 0;
+    let wave = nextWave(waves);
+    let centre = wave.centre; // dokąd zmierza środek fali
     let drag: { id: number; x: number; origin: number; bounds: DOMRect; time: number; speed: number } | null = null;
     let tween: { from: number; to: number; start: number; length: number; momentum: number | null } | null = null;
 
@@ -357,6 +360,7 @@ export default function LiquidDrag({
       last = now;
       const opts = latest.current;
       const before = position;
+      wave.centre += (centre - wave.centre) * (1 - Math.exp(-8 * dt));
       if (drag && renderer && !motion.matches) {
         const offset = position - target;
         const decay = Math.exp(-20 * dt);
@@ -398,7 +402,7 @@ export default function LiquidDrag({
           canvas.width = w;
           canvas.height = h;
         }
-        const ready = renderer.draw(position, velocity, pointerY, opts, at);
+        const ready = renderer.draw(position, velocity, wave, opts, at);
         if (!tween && !drag) setFallback(!ready);
       } else if (!renderer) setFallback(true);
 
@@ -429,9 +433,21 @@ export default function LiquidDrag({
       refresh();
     }
 
+    // nowa fala tylko w spoczynku, żeby kształt nie przeskoczył w trakcie ruchu
+    function newWave() {
+      if (Number.isInteger(position)) wave = nextWave(++waves);
+    }
+
+    // przy przeciąganiu fala idzie za palcem, ale trzyma się złotego podziału
+    function follow(clientY: number, bounds: DOMRect) {
+      const pointer = clamp((clientY - bounds.top) / bounds.height, 0, 1);
+      centre = nextWave(waves).centre + (pointer - 0.5) * 0.3;
+    }
+
     function go(step: number) {
       if (count < 2 || drag) return;
-      pointerY = 0.5;
+      newWave();
+      centre = nextWave(waves).centre;
       const next = (tween?.to ?? selected) + step;
       if (Math.abs(next - position) > 2 || (!latest.current.loop && at(next) !== next)) return;
       animate(next, false);
@@ -452,9 +468,10 @@ export default function LiquidDrag({
       host.focus({ preventScroll: true });
       drag = { id: e.pointerId, x: e.clientX, origin: position, time: e.timeStamp, speed: 0, bounds };
       tween = null;
+      newWave();
       velocity = 0;
       target = position;
-      pointerY = clamp((e.clientY - bounds.top) / bounds.height, 0, 1);
+      follow(e.clientY, bounds);
     }
 
     function move(e: PointerEvent) {
@@ -466,7 +483,7 @@ export default function LiquidDrag({
       const speed = ((next - target) * 1000) / Math.max(8, e.timeStamp - drag.time);
       drag.speed = 0.4 * drag.speed + 0.6 * speed;
       drag.time = e.timeStamp;
-      pointerY = clamp((e.clientY - bounds.top) / bounds.height, 0, 1);
+      follow(e.clientY, bounds);
       target = next;
       refresh();
     }
