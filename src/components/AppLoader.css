@@ -1,8 +1,37 @@
-.shape-overlays {
+.loader {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  background: var(--navy-deep);
+}
+
+.loader__canvas {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  position: fixed;
-  top: 0;
-  left: 0;
-  z-index: 9999;
+}
+
+.loader__logo {
+  position: relative;
+  width: auto;
+  height: clamp(72px, 12vh, 120px);
+  animation: loader-logo 0.7s var(--ease) both;
+}
+
+/* od tej chwili taflę i logo rysuje szkło */
+.loader--glass {
+  background: none;
+}
+
+.loader--glass .loader__logo {
+  visibility: hidden;
+}
+
+@keyframes loader-logo {
+  from {
+    opacity: 0;
+  }
 }

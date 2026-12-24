@@ -53,10 +53,15 @@
   line-height: 1.45;
 }
 
+/* trzyma miejsce na stronie, gdy mapa jest na pełnym ekranie */
+.map__slot {
+  height: clamp(420px, 58vw, 720px);
+}
+
 .map__frame {
   position: relative;
   isolation: isolate; /* mapa nie wychodzi nad przyklejone menu */
-  height: clamp(420px, 58vw, 720px);
+  height: 100%;
   overflow: hidden;
   border: 1px solid var(--line);
 }
@@ -85,6 +90,12 @@
 
 .map__backgrounds {
   display: flex;
+}
+
+.map__controls .fullscreen-button {
+  width: 40px;
+  height: 40px;
+  padding: 0;
 }
 
 .map__controls button {
@@ -130,6 +141,26 @@
   .map__hint-touch {
     display: inline;
   }
+}
+
+.map__source {
+  max-width: 75ch;
+  padding-top: 1.5rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.map__source a {
+  color: var(--sea);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.map__popup p {
+  margin: 0.75rem 0 0;
+  line-height: 1.45;
 }
 
 .map__legend {
@@ -237,7 +268,7 @@
     margin-top: 2rem;
   }
 
-  .map__frame {
+  .map__slot {
     height: 460px;
   }
 

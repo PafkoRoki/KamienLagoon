@@ -6,7 +6,7 @@ from shapely import affinity
 from shapely.ops import unary_union
 from scipy import ndimage as ndi
 from PIL import Image,ImageDraw
-D=pickle.load(open('ulice4.pkl','rb')); C,S,BU,DO=D['C'],D['S'],D['BU'],D['DO']; T0=np.load('teren.npy'); sc=json.load(open('scena2.json'))
+D=pickle.load(open('ulice5.pkl','rb')); C,S,BU,DO=D['C'],D['S'],D['BU'],D['DO']; T0=np.load('teren.npy'); sc=json.load(open('scena2.json'))
 def parts(g,a=0): return [q for q in (g.geoms if hasattr(g,'geoms') else [g]) if q.geom_type=='Polygon' and q.area>a]
 def raster(g):
     m=Image.new('L',(1400,1350),0); d=ImageDraw.Draw(m)
@@ -62,13 +62,14 @@ ZO=pickle.load(open('zolcinska.pkl','rb')); ZD,ZL=ZO['droga'],ZO['lacznik']   # 
 lawn=C['trawa'].union(C['trawa_las']).difference(ZD).difference(ZL); M={}
 M['trawnik']=join(mesh(lawn,P,0),skirt(S,P,0,-.8))
 M['jezdnia']=mesh(C['jezdnia'],P,-.12); M['lacznik']=mesh(ZL,P,-.06); M['zolcinska']=mesh(ZD,P,0)
+M['zjazd']=join(mesh(C['zjazd'],P,-.02),skirt(C['zjazd'],P,-.02,-.16))
 M['znaki']=mesh(C['znaki'],P,-.09)
 M['kraweznik']=join(mesh(C['kraweznik'],P,.03),skirt(C['kraweznik'],P,.03,-.16))
 M['chodnik']=join(mesh(C['chodnik'],P,0),mesh(C['azyl'],P,-.1)); M['opaska']=mesh(C['opaska'],P,0); M['podworze']=mesh(C['podworze'],P,0)
 M['pierscien']=join(mesh(C['pierscien'],P,-.02),skirt(C['pierscien'],P,-.02,-.14)); M['wyspa']=mesh(C['wyspa'],P,.03)
 M['faktura']=join(mesh(C['faktura'],P,.012),mesh(C['fakt_azyl'],P,-.085)); M['rabata']=mesh(C['rabata'],P,.03)
 M['obrzeze']=join(mesh(C['obrzeze'],P,.06),skirt(C['obrzeze'],P,.06,-.05))
-RK=dict(linie=(.88,.88,.85),woda_z=(.2,.45,.55),deska=(.4,.25,.13),sport_zc=(.075,.2,.1),sport_z=(.4,.17,.1),sport_nc=(.07,.17,.29),sport_n=(.16,.28,.4),sport_pc=(.5,.17,.07),sport_p=(.6,.3,.15),plac=(.62,.56,.46),piasek=(.74,.59,.36),ogrod=(.2,.22,.1),trawnik=(.3,.44,.12),kora=(.42,.31,.18),sciezka=(.55,.45,.3),laka=(.36,.4,.15))   # kolory liniowe
+RK=dict(linie=(.88,.88,.85),woda_z=(.2,.45,.55),deska=(.4,.25,.13),sport_zc=(.075,.2,.1),sport_z=(.4,.17,.1),sport_nc=(.07,.17,.29),sport_n=(.16,.28,.4),sport_pc=(.5,.17,.07),sport_p=(.6,.3,.15),plac=(.62,.56,.46),piasek=(.74,.59,.36),ogrod=(.15,.24,.07),trawnik=(.3,.44,.12),kora=(.42,.31,.18),sciezka=(.55,.45,.3),laka=(.24,.36,.10))   # kolory liniowe
 rv,rf,rc,n=[],[],[],0
 for k,g in R.items():
     if g.is_empty: continue
@@ -90,15 +91,16 @@ def fill(g,c):
 from ulice_strefy import dev
 hard=S.difference(lawn); area=dev.union(hard.buffer(2)).intersection(S).difference(D['las'].difference(hard.buffer(1)))
 stare=box(-125,-112,5,12).intersection(D['las']).intersection(S)
-base=np.array([146,167,106]); mk=np.array(fill(area,base))
+base=np.array([138,170,88])   # swiezy trawnik projektowany; las zostaje na ciemniejszej ortofotomapie
+mk=np.array(fill(area,base))
 for n,k,g in D['plots']:
     if n!='ZL8': fill(g.intersection(area),base+rng.uniform(-9,9)+rng.uniform(-3,3,3))
 for *_,g in D['road']: fill(g.intersection(area),base*.93)
-mk=np.maximum(mk,np.array(fill(stare,base*np.array([.8,.86,.74])))); a=np.asarray(im).astype(float); nz=sum(ndi.gaussian_filter(rng.normal(size=mk.shape),s)*s*k for s,k in((.8,7),(3,9),(14,10)))[...,None]*np.array([1,1,.8]); a=np.where(mk[...,None]>0,a+nz,a)
+mk=np.maximum(mk,np.array(fill(stare,base*np.array([.8,.86,.74])))); a=np.asarray(im).astype(float); nz=sum(ndi.gaussian_filter(rng.normal(size=mk.shape),s)*s*k for s,k in((.8,7),(3,9),(14,10)))[...,None]*np.array([1,1,.8]); las_=np.array(Image.fromarray(raster(D['las'].intersection(S)).astype('uint8')*255).resize(im.size)); lw=ndi.gaussian_filter((las_>0).astype(float),4)[...,None]*(mk[...,None]==0); a=a*(1-lw*(1-np.array([.72,.70,.70]))); a=np.where(mk[...,None]>0,a+nz,a)
 im=Image.fromarray(np.clip(a,0,255).astype('uint8')); im.save('tex_projekt.png')
 # --- drzewa: na nowym terenie i poza nawierzchniami
 R=r'E:\RDB.page\1.00 WEB PAFKO\KamienLagoon\src\assets\model\scena.json'; js=json.load(open('scena_strona.json')) if os.path.exists('scena_strona.json') else json.load(open(R)); json.dump(js,open('scena_strona.json','w'))
-hz=prep(unary:=shapely.unary_union([C[k] for k in('jezdnia','chodnik','kraweznik','pierscien','podworze','opaska','rabata')]).buffer(1.2)); pS=prep(S); out=[]; rm=0; mv=0
+hz=prep(unary:=shapely.unary_union([C[k] for k in('jezdnia','chodnik','kraweznik','pierscien','podworze','opaska','rabata','zjazd')]).buffer(1.2)); pS=prep(S); out=[]; rm=0; mv=0
 t=np.array(js['treesPlan']).reshape(-1,4)
 for (x,y,z,h),gp,g0 in zip(t,bil(P,t[:,0],t[:,1]),bil(T0,t[:,0],t[:,1])):
     if pS.contains(Point(x,y)):

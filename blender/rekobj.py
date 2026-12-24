@@ -4,7 +4,7 @@ from shapely.geometry import Point,LineString,Polygon,box
 from shapely.ops import unary_union
 from shapely import affinity
 from scipy import ndimage as ndi
-D=pickle.load(open('ulice4.pkl','rb')); K=pickle.load(open('rek.pkl','rb')); R=D['R']; BU=D['BU'].union(D['DO']); P=np.load('teren_proj.npy'); rng=np.random.default_rng(4)
+D=pickle.load(open('ulice5.pkl','rb')); K=pickle.load(open('rek.pkl','rb')); R=D['R']; BU=D['BU'].union(D['DO']); P=np.load('teren_proj.npy'); rng=np.random.default_rng(4)
 z=lambda x,y: float(ndi.map_coordinates(P,[[675-y-.5],[x+700-.5]],order=1,mode='nearest')[0])
 parts=lambda g:[q for q in getattr(g,'geoms',[g]) if q.geom_type=='Polygon']
 V,F,C=[],[],[]
@@ -60,7 +60,7 @@ for o in K['O']:
         g=o['g']; c=np.array(g.centroid.coords[0]); r=np.array(g.exterior.coords)[::3]; r=r if len(r)>8 else np.array(g.exterior.coords)[:-1]; pr=[(1,.02),(.78,.38),(.52,.78),(.26,.97)]; pier=[[(*(c+(p-c)*a),z(*p)*a+z(*c)*(1-a)+o['h']*b) for p in r] for a,b in pr]; n=len(r)
         for (A,B,kk) in zip(pier,pier[1:],((.66,.5,.27),(.74,.58,.34),(.78,.63,.39))): [quad([A[i],A[(i+1)%n],B[(i+1)%n],B[i]],kk) for i in range(n)]
         quad(pier[-1],(.8,.66,.42)); l=L(*c)
-        for _ in range(16): a=rng.uniform(0,6.3); q=rng.uniform(1.6,2.6); l.stozek(q*math.cos(a),q*math.sin(a),.16,o['h']*.35,o['h']*.7+rng.uniform(.5,.9),(.36,.38,.15),3,.02,a)
+        for _ in range(16): a=rng.uniform(0,6.3); q=rng.uniform(1.6,2.6); l.stozek(q*math.cos(a),q*math.sin(a),.16,o['h']*.35,o['h']*.7+rng.uniform(.5,.9),(.22,.34,.10),3,.02,a)
     elif t=='wieza':
         [l.slup(a,b,.1,0,3.6,DR) for a in(-1.2,1.2) for b in(-1.2,1.2)]; l.bx(-1.35,1.35,-1.35,1.35,1.9,2.05,DRJ); l.bryla([(-1.7,-1.7),(1.7,-1.7),(1.7,1.7),(-1.7,1.7)],3.6,4.7,CZER,None,[(-.05,-.05),(.05,-.05),(.05,.05),(-.05,.05)]); [l.bx(*q,2.35,2.75,DRJ) for q in((-1.25,1.25,1.2,1.28),(-1.25,1.25,-1.28,-1.2))]
         quad([l(1.3,-.45,2.0),l(5,-.45,.3),l(5,.45,.3),l(1.3,.45,2.0)],ZOL); [quad([l(1.3,b,2.0),l(5,b,.3),l(5,b,.6),l(1.3,b,2.35)],ZOL) for b in(-.45,.45)]; [l.belka((-3,b,.05),(-1.3,b,2),.05,DR) for b in(-1,0,1)]; [l.belka((-3+1.7*q,-1,.05+1.95*q),(-3+1.7*q,1,.05+1.95*q),.04,DR) for q in(.2,.45,.7)]
@@ -100,12 +100,12 @@ for o in K['O']:
             q=LineString([(x0-1,y),(x1+1,y)]).intersection(g)
             for r in getattr(q,'geoms',[q]):
                 if r.length<1: continue
-                xs=np.linspace(r.coords[0][0],r.coords[-1][0],max(2,round(r.length/1.1))); [L(a,y+rng.uniform(-.1,.1)).stozek(0,0,.52,0,rng.uniform(.45,.65),((.22,.12,.42),(.3,.17,.5),(.26,.14,.4),(.2,.28,.1))[i%4],6,.34,a) for a in xs]
+                xs=np.linspace(r.coords[0][0],r.coords[-1][0],max(2,round(r.length/1.1))); [L(a,y+rng.uniform(-.1,.1)).stozek(0,0,.52,0,rng.uniform(.45,.65),((.10,.22,.07),(.15,.29,.09),(.12,.25,.06),(.19,.33,.10))[i%4],6,.34,a) for a in xs]
     elif t=='kiosk': l.bx(-2,2,-1.4,1.4,0,2.8,(.8,.77,.7),(.25,.26,.26)); l.bx(-1.5,1.5,-1.45,-1.38,1,2.1,(.1,.14,.16)); quad([l(-1.8,-1.4,2.6),l(1.8,-1.4,2.6),l(1.8,-2.7,2.2),l(-1.8,-2.7,2.2)],CZER)
     elif t=='parasol': l.slup(0,0,.04,0,2.5,STAL); l.stozek(0,0,1.5,2.15,2.8,BIAL if rng.random()<.5 else CZER,8,.05); l.stozek(0,0,.45,.68,.74,DRJ,8,.45); [l.bx(a-.2,a+.2,b-.2,b+.2,0,.45,DR) for a,b in((.85,0),(-.85,0),(0,.85))]
     elif t=='skrzynia':
         g=o['g']; c=g.centroid; h=z(c.x,c.y); r=list(shapely.geometry.polygon.orient(g).exterior.coords)[:-1]; L(0,0,0,h).bryla(r,-.1,.55,DR,(.09,.06,.03)); q=np.array(r); m=q.mean(0); u=(q[1]-q[0]); 
-        for a in(-.36,-.12,.12,.36): pp=m+u*a if np.linalg.norm(u)>2 else m+(q[2]-q[1])*a; L(*pp,0,h).stozek(0,0,.4,.5,.5+.25+.12*((o['n']*7+int(a*50))%5),((.12,.25,.05),(.22,.3,.07),(.4,.12,.05),(.1,.2,.07))[(o['n']+int(a*10))%4],5,.16)
+        for a in(-.36,-.12,.12,.36): pp=m+u*a if np.linalg.norm(u)>2 else m+(q[2]-q[1])*a; L(*pp,0,h).stozek(0,0,.4,.5,.5+.25+.12*((o['n']*7+int(a*50))%5),((.12,.25,.05),(.22,.3,.07),(.16,.32,.06),(.1,.2,.07))[(o['n']+int(a*10))%4],5,.16)
     elif t=='psy': [(l.slup(a,-.6,.05,0,1.3,ZOL),l.slup(a,.6,.05,0,1.3,ZOL),l.bx(a-.04,a+.04,-.6,.6,h-.04,h+.04,CZER)) for a,h in((-4,.5),(-1.5,.35))]; [l.bx(*q) for q in((1.2,3.2,-.5,.5,.85,.95,NIEB),)]; quad([l(1.2,-.5,.95),l(1.2,.5,.95),l(-.2,.5,0),l(-.2,-.5,0)],NIEB); quad([l(3.2,-.5,.95),l(3.2,.5,.95),l(4.6,.5,0),l(4.6,-.5,0)],NIEB); [l.slup(-3+i*.7,2.2,.03,0,1,BIAL) for i in range(6)]
 # laka: kepy traw i kwiatow
 def kepy(g,n,kol,h0,h1,r):
@@ -113,7 +113,7 @@ def kepy(g,n,kol,h0,h1,r):
     for x,y in rng.uniform((x0,y0),(x1,y1),(n*40,2)):
         if i>=n: break
         if g2.contains(Point(x,y)): L(x,y).stozek(0,0,r*rng.uniform(.7,1.2),0,rng.uniform(h0,h1),kol[i%len(kol)],3,.03,x); i+=1
-kepy(R['laka'],950,((.36,.36,.12),(.3,.34,.1),(.55,.3,.4),(.4,.38,.14),(.7,.62,.25),(.32,.25,.5)),.4,.85,.3)
+kepy(R['laka'],950,((.20,.34,.08),(.15,.29,.07),(.26,.40,.12),(.22,.33,.08),(.30,.44,.14),(.12,.25,.06)),.4,.85,.3)
 np.savez('rek.npz',v=np.array(V,np.float32),f=np.array(F),c=np.array(C,np.float32))
 # drzewa: bez kolizji z nowymi placami i sciezkami, plus nowe nasadzenia
 sc=json.load(open('scena_nowa.json')); t=np.array(sc['treesPlan']).reshape(-1,4); sz=unary_union([R[k] for k in('sciezka','deska')]); pl=unary_union([g for k,g in R.items() if k not in('sciezka','deska','laka')]); nowe=[(x,y,z(x,y),6+rng.uniform(0,2.2)) for x,y in K['drzewa']]

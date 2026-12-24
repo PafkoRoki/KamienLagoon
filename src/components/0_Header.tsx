@@ -11,19 +11,19 @@ const labels = {
   pl: {
     about: 'O inwestycji', project: 'Projekt', contact: 'Kontakt',
     location: 'LOKALIZACJA', stage1: 'ETAP I', stage2: 'ETAP II', developers: 'DLA DEWELOPERÓW',
-    ask: 'ZAPYTAJ O OFERTĘ', map: 'MAPA DZIAŁEK', model: 'MODEL 3D', call: 'Zadzwoń', write: 'Napisz',
+    ask: 'ZAPYTAJ O OFERTĘ', map: 'MAPA DZIAŁEK', plan: 'PLAN MIEJSCOWY', model: 'MODEL 3D', call: 'Zadzwoń', write: 'Napisz',
     open: 'Otwórz menu', close: 'Zamknij menu',
   },
   en: {
     about: 'About', project: 'Project', contact: 'Contact',
     location: 'LOCATION', stage1: 'STAGE I', stage2: 'STAGE II', developers: 'FOR DEVELOPERS',
-    ask: 'GET IN TOUCH', map: 'PLOT MAP', model: '3D MODEL', call: 'Call', write: 'Email',
+    ask: 'GET IN TOUCH', map: 'PLOT MAP', plan: 'ZONING PLAN', model: '3D MODEL', call: 'Call', write: 'Email',
     open: 'Open menu', close: 'Close menu',
   },
   de: {
     about: 'Über das Projekt', project: 'Projekt', contact: 'Kontakt',
     location: 'LAGE', stage1: 'PHASE I', stage2: 'PHASE II', developers: 'FÜR BAUTRÄGER',
-    ask: 'ANFRAGE STELLEN', map: 'GRUNDSTÜCKSKARTE', model: '3D-MODELL', call: 'Anrufen', write: 'E-Mail an',
+    ask: 'ANFRAGE STELLEN', map: 'GRUNDSTÜCKSKARTE', plan: 'BEBAUUNGSPLAN', model: '3D-MODELL', call: 'Anrufen', write: 'E-Mail an',
     open: 'Menü öffnen', close: 'Menü schließen',
   },
 }
@@ -47,7 +47,7 @@ function createItems(language: Language): CardNavItem[] {
     {
       label: t.project,
       ...colors,
-      links: [section(t.map, 'map'), section(t.model, 'model')],
+      links: [section(t.map, 'map'), section(t.plan, 'plan-miejscowy'), section(t.model, 'model')],
     },
     {
       label: t.contact,

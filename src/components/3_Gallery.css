@@ -53,11 +53,25 @@
   line-height: 1.45;
 }
 
-.gallery__accordion {
-  width: 100%;
+.gallery__drag {
+  aspect-ratio: 1.8;
+  border-radius: var(--radius-l);
+}
+
+.gallery__note {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.9rem;
+  color: var(--sea);
+  font-size: 0.85rem;
 }
 
 @media (max-width: 700px) {
+  .gallery__drag {
+    aspect-ratio: 0.82;
+  }
+
   .gallery__intro {
     display: block;
   }

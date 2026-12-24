@@ -32,23 +32,23 @@ for i,p in enumerate(sc['piers']):
             if k%2==0 and t+1<kon:              # odnoga cumownicza co dwie lodzie
                 a=[P(t-.45,bok*1.9),P(t+.45,bok*1.9),P(t+.45,bok*8.4),P(t-.45,bok*8.4)]; PI.append(([list(map(float,z)) for z in a],wys-.4,wys-.08)); PALE.append(P(t,bok*8.2).tolist()+[wys+.55])
             m=t+2.75
-            if m+1.6<kon and rng.random()<.84:
-                gl=(t-brzeg)/NAD; typ=rng.choice(['zagl','motor','jacht','wioslowa'],p=[.55,.23,.17,.05] if gl>.35 else [.4,.38,0,.22]); s=rng.uniform(.88,1.1); s=s*.86 if typ=='jacht' else s
+            if m+1.6<kon and rng.random()<.55:
+                gl=(t-brzeg)/NAD; typ=rng.choice(['zagl','motor','jacht','wioslowa'],p=[.38,.32,.2,.1] if gl>.35 else [.25,.45,0,.3]); s=rng.uniform(.88,1.1); s=s*.86 if typ=='jacht' else s
                 dl={'zagl':9.5,'motor':6.6,'jacht':12.5,'wioslowa':4.2}[typ]*s; kie=v*bok*(1 if rng.random()<.6 else -1); x,y=P(m,bok*(2.7+dl/2)); postaw(typ,x,y,math.atan2(kie[1],kie[0]),s)
             t+=5.5; k+=1
     x,y=P(ext+2.3+.3,kr/2-1); postaw('jacht',x,y,math.atan2(v[1],v[0]),1.12,'#f6f6f2')      # wiekszy jacht burta do ramienia
 prz=unary_union(obrys+[LineString([(-91.6,-342),(-153.9,-674.6)]).buffer(24)])
 # --- na wodzie: zaglowki na tym samym wietrze, kilka motorowek i lodek, z dala od pomostow, kladki i portu
-wolne=[]; cel=46; pr=0
+wolne=[]; cel=15; pr=0
 while len(wolne)<cel and pr<40000:
     pr+=1; x,y=rng.uniform(-670,670),rng.uniform(-650,640); d=sd(x,y)
     if d<30 or prz.contains(Point(x,y)) or (y<-470 and x>-330 and x<330): continue
-    if any(math.hypot(x-a,y-b)<48 for a,b in wolne): continue
+    if any(math.hypot(x-a,y-b)<110 for a,b in wolne): continue
     wolne.append((x,y)); r=rng.random()
-    if r<.62: postaw('zagle',x,y,rng.choice([math.radians(200),math.radians(20)])+rng.normal(0,.16),rng.uniform(.9,1.25))
-    elif r<.78: postaw('mala',x,y,rng.choice([math.radians(195),math.radians(15)])+rng.normal(0,.2),rng.uniform(.95,1.15))
-    elif r<.88: postaw('motor',x,y,rng.uniform(0,6.28))
-    elif r<.94: postaw('jacht',x,y,rng.uniform(0,6.28),1.1)
+    if r<.5: postaw('zagle',x,y,rng.choice([math.radians(200),math.radians(20)])+rng.normal(0,.16),rng.uniform(.9,1.25))
+    elif r<.6: postaw('mala',x,y,rng.choice([math.radians(195),math.radians(15)])+rng.normal(0,.2),rng.uniform(.95,1.15))
+    elif r<.8: postaw('motor',x,y,rng.uniform(0,6.28))
+    elif r<.9: postaw('jacht',x,y,rng.uniform(0,6.28),1.1)
     else: postaw('wioslowa',x,y,rng.uniform(0,6.28))
 # --- ksztalty: dziob w strone +x, linia wody z=0
 BIAL,TIK,SZYB,ZAG,GRAN,CIEM=(.93,.93,.9),(.62,.42,.24),(.1,.17,.21),(.97,.96,.92),(.12,.23,.33),(.25,.25,.26)

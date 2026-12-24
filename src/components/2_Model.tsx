@@ -2,9 +2,12 @@ import { Component, lazy, Suspense, useCallback, useState, type ReactNode } from
 import "./2_Model.css";
 
 import preview from "../assets/model/podglad.webp";
+import { buildings, buildingTypes, type Building } from "../lib/buildings";
+import { useFullscreen } from "../lib/fullscreen";
 import { useLanguage } from "../lib/language";
 import { formatArea } from "../lib/parcels";
 import { PLAN_URL, zoning, type ZoneId } from "../lib/zoning";
+import FullscreenButton from "./FullscreenButton";
 import type { ModelMode } from "./SiteModel";
 
 // Silnik 3D pobiera się dopiero po uruchomieniu modelu.
@@ -40,7 +43,7 @@ const content = {
     eyebrow: "04 — Model 3D",
     title: "CO TU MOŻNA ZBUDOWAĆ",
     description:
-      "Teren w prawdziwej skali, koncepcja zabudowy i ustalenia planu miejscowego. Wybierz strefę, aby zobaczyć jej parametry.",
+      "Teren w prawdziwej skali, koncepcja zabudowy i ustalenia planu miejscowego. Kliknij budynek lub strefę, aby zobaczyć szczegóły.",
     start: "Uruchom model 3D",
     loading: "Wczytywanie modelu…",
     failed: "Nie udało się uruchomić modelu 3D w tej przeglądarce",
@@ -62,6 +65,19 @@ const content = {
     approx: "ok.",
     hintMouse: "Przeciągnij, aby obrócić. Kliknij model, aby przybliżać go kółkiem myszy.",
     hintTouch: "Przesuń palcem w bok, aby obrócić. Przybliżaj dwoma palcami.",
+    pick: "Kliknij budynek na modelu, aby zobaczyć jego dane, albo wybierz strefę z listy.",
+    building: "Budynek",
+    kind: "Rodzaj",
+    storeys: "Kondygnacje",
+    ground: "nad terenem",
+    footprint: "Powierzchnia zabudowy",
+    total: "Powierzchnia wszystkich kondygnacji",
+    overGaraz: "+ garaż pod budynkiem",
+    overPodium: "+ wspólny parter",
+    choose: "Budynki w strefie",
+    whole: "Cała strefa",
+    close: "Odznacz budynek",
+    closeCard: "Zamknij opis",
     limitsNote: "Kolorowe bryły pokazują największą wysokość w strefie, a nie dopuszczalną kubaturę.",
     disclaimer:
       "Budynki pokazują koncepcję, a nie projekt budowlany, i mogą różnić się od parametrów planu. Podane wartości są orientacyjne, wiążący jest wypis z planu.",
@@ -72,7 +88,7 @@ const content = {
     eyebrow: "04 — 3D model",
     title: "WHAT CAN BE BUILT HERE",
     description:
-      "The site at true scale, the development concept and the rules of the local zoning plan. Choose a zone to see its parameters.",
+      "The site at true scale, the development concept and the rules of the local zoning plan. Click a building or a zone to see the details.",
     start: "Start the 3D model",
     loading: "Loading the model…",
     failed: "The 3D model could not start in this browser",
@@ -94,6 +110,19 @@ const content = {
     approx: "approx.",
     hintMouse: "Drag to rotate. Click the model to zoom with the mouse wheel.",
     hintTouch: "Swipe sideways to rotate. Zoom with two fingers.",
+    pick: "Click a building on the model to see its details, or select a zone from the list.",
+    building: "Building",
+    kind: "Type",
+    storeys: "Storeys",
+    ground: "above ground",
+    footprint: "Building footprint",
+    total: "Total area of all storeys",
+    overGaraz: "+ garage below",
+    overPodium: "+ shared ground floor",
+    choose: "Buildings in the zone",
+    whole: "Whole zone",
+    close: "Deselect building",
+    closeCard: "Close details",
     limitsNote: "Coloured volumes show the maximum height in each zone, not the permitted building volume.",
     disclaimer:
       "The buildings show a concept, not a building design, and may differ from the parameters of the plan. Figures are indicative; the official extract from the plan is binding.",
@@ -104,7 +133,7 @@ const content = {
     eyebrow: "04 — 3D-Modell",
     title: "WAS HIER GEBAUT WERDEN KANN",
     description:
-      "Das Gelände im echten Maßstab, das Bebauungskonzept und die Vorgaben des Bebauungsplans. Wählen Sie eine Zone, um ihre Parameter zu sehen.",
+      "Das Gelände im echten Maßstab, das Bebauungskonzept und die Vorgaben des Bebauungsplans. Klicken Sie auf ein Gebäude oder eine Zone, um die Details zu sehen.",
     start: "3D-Modell starten",
     loading: "Modell wird geladen…",
     failed: "Das 3D-Modell konnte in diesem Browser nicht gestartet werden",
@@ -126,6 +155,19 @@ const content = {
     approx: "ca.",
     hintMouse: "Ziehen zum Drehen. Klicken Sie auf das Modell, um mit dem Mausrad zu zoomen.",
     hintTouch: "Seitlich wischen zum Drehen. Mit zwei Fingern zoomen.",
+    pick: "Klicken Sie auf ein Gebäude im Modell, um seine Daten zu sehen, oder wählen Sie eine Zone aus der Liste.",
+    building: "Gebäude",
+    kind: "Art",
+    storeys: "Geschosse",
+    ground: "über Gelände",
+    footprint: "Bebaute Fläche",
+    total: "Fläche aller Geschosse",
+    overGaraz: "+ Garage darunter",
+    overPodium: "+ gemeinsames Erdgeschoss",
+    choose: "Gebäude in der Zone",
+    whole: "Ganze Zone",
+    close: "Auswahl aufheben",
+    closeCard: "Details schließen",
     limitsNote: "Die farbigen Körper zeigen die maximale Höhe je Zone, nicht das zulässige Bauvolumen.",
     disclaimer:
       "Die Gebäude zeigen ein Konzept, keinen Bauentwurf, und können von den Vorgaben des Plans abweichen. Die Werte sind Richtwerte, verbindlich ist der amtliche Planauszug.",
@@ -141,7 +183,13 @@ export default function Model() {
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const [mode, setMode] = useState<ModelMode>("plan");
-  const [selected, setSelected] = useState<ZoneId | null>("4UMW");
+  const [selected, setSelected] = useState<ZoneId | null>(null);
+  const { ref: frame, open: fullscreen, toggle: toggleFullscreen } = useFullscreen();
+  const [building, setBuilding] = useState<Building | null>(null);
+  const select = useCallback((zone: ZoneId | null, item: Building | null) => {
+    setSelected(zone);
+    setBuilding(item);
+  }, []);
   const handleReady = useCallback(() => setReady(true), []);
   const handleError = useCallback(() => {
     setReady(false);
@@ -154,13 +202,79 @@ export default function Model() {
   };
 
   const zone = zoning.find(({ id }) => id === selected);
-  const rows = zone && [
+  // w stanie obecnym nie ma jeszcze budynków
+  const shown = mode === "now" ? null : building;
+  const name = shown && `${t.building} ${shown.number}`;
+  const squareMeters = (value: number) => `${t.approx} ${formatArea(value)} m²`;
+  const zoneBuildings = ready && mode !== "now" ? buildings.filter((item) => item.zone === selected) : [];
+  const buildingRows = shown && [
+    [t.kind, buildingTypes[language][shown.type]],
+    ...(shown.floors
+      ? [
+          [
+            t.storeys,
+            [shown.floors, shown.over && (shown.over === "garaz" ? t.overGaraz : t.overPodium)].filter(Boolean).join(" "),
+          ],
+        ]
+      : []),
+    [t.height, `${t.approx} ${shown.height} m ${t.ground}`],
+    [t.footprint, squareMeters(shown.area)],
+    ...(shown.total && shown.floors !== 1 ? [[t.total, squareMeters(shown.total)]] : []),
+  ];
+  const zoneRows = zone && [
     [t.use, zone.use[language]],
     [t.area, `${t.approx} ${zone.hectares.toLocaleString(language)} ha`],
     [t.height, `${t.upTo(`${zone.height} m`)}, ${t.floors(zone.floors)}`],
     [t.coverage, `${t.upTo(`${zone.coverage}%`)} (${t.approx} ${formatArea(zone.footprint)} m²)`],
     [t.green, t.min(`${zone.green}%`)],
   ];
+  const rows = buildingRows ?? zoneRows;
+
+  // na pełnym ekranie karta leży na modelu, a na stronie obok listy stref
+  const card = zone && rows && (
+    <div className="model__card" aria-live="polite">
+      {fullscreen && (
+        <button
+          type="button"
+          className="model__card-close"
+          aria-label={t.closeCard}
+          onClick={() => select(null, null)}
+        >
+          ×
+        </button>
+      )}
+      <h3>{name ?? zone.symbol}</h3>
+      <dl>
+        {rows.map(([label, value]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {!shown && zone.note && <p>{zone.note[language]}</p>}
+      {zoneBuildings.length > 0 && (
+        <label className="model__choose">
+          <span>{t.choose}</span>
+          <select
+            value={shown?.id ?? ""}
+            onChange={(event) =>
+              setBuilding(zoneBuildings.find(({ id }) => String(id) === event.target.value) ?? null)
+            }
+          >
+            <option value="">
+              {t.whole} {zone.symbol}
+            </option>
+            {zoneBuildings.map(({ id, number, type }) => (
+              <option key={id} value={id}>
+                {number} {buildingTypes[language][type]}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+    </div>
+  );
 
   return (
     <section id="model" className="model section">
@@ -176,11 +290,19 @@ export default function Model() {
           </div>
 
           <div>
-            <div className="model__frame">
+            <div className="model__slot">
+            <div ref={frame} className={fullscreen ? "model__frame is-fullscreen" : "model__frame"}>
               {started && (
                 <ModelBoundary onError={handleError}>
                   <Suspense fallback={null}>
-                    <SiteModel mode={mode} selected={selected} onSelect={setSelected} onReady={handleReady} />
+                    <SiteModel
+                      mode={mode}
+                      fullscreen={fullscreen}
+                      selected={selected}
+                      building={shown}
+                      onSelect={select}
+                      onReady={handleReady}
+                    />
                   </Suspense>
                 </ModelBoundary>
               )}
@@ -203,6 +325,23 @@ export default function Model() {
                   ))}
                 </div>
               )}
+
+              {ready && <FullscreenButton open={fullscreen} onClick={toggleFullscreen} />}
+              {fullscreen && card}
+
+              {ready && shown && !fullscreen && (
+                <div className="model__label">
+                  <p>
+                    <strong>{name}</strong>
+                    {buildingTypes[language][shown.type]}
+                    {`, ${t.approx} ${shown.height} m`}
+                  </p>
+                  <button type="button" aria-label={t.close} onClick={() => setBuilding(null)}>
+                    ×
+                  </button>
+                </div>
+              )}
+            </div>
             </div>
 
             <p className="model__hint">
@@ -218,7 +357,7 @@ export default function Model() {
                     key={id}
                     type="button"
                     aria-pressed={selected === id}
-                    onClick={() => setSelected(selected === id ? null : id)}
+                    onClick={() => select(selected === id && !shown ? null : id, null)}
                   >
                     <span className="model__zone-color" style={{ backgroundColor: color }} />
                     <strong>{symbol}</strong>
@@ -229,20 +368,9 @@ export default function Model() {
                 ))}
               </div>
 
-              {zone && rows && (
-                <div className="model__card" aria-live="polite">
-                  <h3>{zone.symbol}</h3>
-                  <dl>
-                    {rows.map(([label, value]) => (
-                      <div key={label}>
-                        <dt>{label}</dt>
-                        <dd>{value}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                  {zone.note && <p>{zone.note[language]}</p>}
-                </div>
-              )}
+              {!zone && <p className="model__pick">{t.pick}</p>}
+
+              {!fullscreen && card}
             </div>
 
             <p className="model__source">

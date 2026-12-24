@@ -9,7 +9,7 @@ const content = {
     description: "Tereny inwestycyjne pod zabudowę mieszkaniową i usługi w Kamieniu Pomorskim.",
     plots: "Zobacz działki",
     ask: "Zapytaj o ofertę",
-    alt: "Wizualizacja zabudowy nad wodą, widok z czerwonej kładki dla pieszych",
+    alt: "Wizualizacja osiedla nad zalewem: czerwona kładka prowadzi przez trzciny do falowca i wieżowców",
     caption: "Wizualizacja",
   },
   en: {
@@ -17,7 +17,7 @@ const content = {
     description: "Development land for housing and commercial use in Kamień Pomorski, Poland.",
     plots: "View the plots",
     ask: "Request an offer",
-    alt: "Visualisation of the waterfront development seen from the red footbridge",
+    alt: "Visualisation of the waterfront development: a red footbridge leads through the reeds to the curved building and towers",
     caption: "Visualisation",
   },
   de: {
@@ -25,7 +25,7 @@ const content = {
     description: "Bauland für Wohnen und Gewerbe in Kamień Pomorski, Polen.",
     plots: "Grundstücke ansehen",
     ask: "Angebot anfragen",
-    alt: "Visualisierung der Bebauung am Wasser, Blick vom roten Fußgängersteg",
+    alt: "Visualisierung des Quartiers am Wasser: ein roter Steg führt durch das Schilf zum geschwungenen Gebäude und den Hochhäusern",
     caption: "Visualisierung",
   },
 };
@@ -40,9 +40,9 @@ export default function Hero() {
         <img
           className="hero__image"
           src={heroLarge}
-          srcSet={`${heroSmall} 1100w, ${heroLarge} 1672w`}
+          srcSet={`${heroSmall} 1100w, ${heroLarge} 1536w`}
           // na telefonie zdjęcie jest kadrowane do wysokości, więc potrzebuje więcej pikseli niż szerokość ekranu
-          sizes="(max-width: 700px) 170vh, 100vw"
+          sizes="(max-width: 700px) 150vh, 100vw"
           alt={t.alt}
           fetchPriority="high"
         />

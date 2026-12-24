@@ -36,6 +36,20 @@
   );
 }
 
+/* na szerokim ekranie tekst stoi po lewej, więc prawa strona zdjęcia zostaje jasna */
+@media (min-width: 701px) {
+  .hero__frame::after {
+    background:
+      linear-gradient(to top, rgba(7, 29, 36, 0.6), rgba(7, 29, 36, 0) 30%),
+      radial-gradient(
+        ellipse 78% 82% at 0% 100%,
+        rgba(7, 29, 36, 0.9),
+        rgba(7, 29, 36, 0.68) 50%,
+        rgba(7, 29, 36, 0) 100%
+      );
+  }
+}
+
 .hero__copy {
   position: relative;
   z-index: 1;
@@ -124,7 +138,7 @@
 
 @media (max-width: 700px) {
   .hero__image {
-    object-position: 74% center;
+    object-position: 72% center;
   }
 
   .hero__button {

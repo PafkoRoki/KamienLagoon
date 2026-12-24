@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import "./4_Map.css";
 
 import {
   GeoJSON,
+  ImageOverlay,
   MapContainer,
   Pane,
   TileLayer,
@@ -22,7 +23,12 @@ import MR6 from "../data/MR6";
 import MW2 from "../data/MW2";
 import UMW4 from "../data/UMW4";
 import ZL8 from "../data/ZL8";
+import planImage from "../assets/map/plan-miejscowy.webp";
+import plan from "../data/planZones.json";
+import { PLAN_URL, zoning, type ZoneId } from "../lib/zoning";
 import { plotMailto, stageMailto } from "../lib/contact";
+import FullscreenButton from "./FullscreenButton";
+import { useFullscreen } from "../lib/fullscreen";
 import { useLanguage, type Language } from "../lib/language";
 import {
   categoryColors,
@@ -57,6 +63,12 @@ const layers: { id: CategoryId; data: GeoJsonObject }[] = [
 
 const site = parcels as GeoJsonObject;
 const siteBounds = L.geoJSON(site).getBounds();
+// Rysunek planu miejscowego wpasowany w mapę i strefy, które można kliknąć.
+const planBounds = L.latLngBounds(plan.bounds as [number, number][]);
+const planZones = plan.zones as GeoJsonObject;
+/** Adres, który otwiera mapę od razu z planem miejscowym (link w menu). */
+const PLAN_HASH = "#plan-miejscowy";
+
 const boundsOptions: L.FitBoundsOptions = { padding: [24, 24] };
 
 const content = {
@@ -86,6 +98,19 @@ const content = {
     ask: "Zapytaj o działkę",
     askStage: "Zapytaj o Etap II",
     inTable: "Zobacz w tabeli",
+    planTab: "Plan miejscowy",
+    zones: "Strefy planu miejscowego",
+    zoneArea: "Powierzchnia strefy",
+    height: "Wysokość",
+    coverage: "Zabudowa",
+    green: "Zieleń",
+    upTo: "do",
+    min: "min.",
+    floors: "kond.",
+    planHint: "Kliknij strefę, aby zobaczyć, co można na niej zbudować.",
+    planSource:
+      "Rysunek planu: załącznik nr 1 do uchwały nr LIII/422/10 Rady Miejskiej w Kamieniu Pomorskim z 26 marca 2010 r. Podgląd ma charakter informacyjny, wiążący jest wypis i wyrys z planu.",
+    planLink: "Pełny tekst planu (PDF)",
   },
   en: {
     eyebrow: "03 — Location on the map",
@@ -113,6 +138,19 @@ const content = {
     ask: "Ask about this plot",
     askStage: "Ask about Stage II",
     inTable: "View in table",
+    planTab: "Zoning plan",
+    zones: "Zones of the local plan",
+    zoneArea: "Zone area",
+    height: "Height",
+    coverage: "Site coverage",
+    green: "Green area",
+    upTo: "up to",
+    min: "min.",
+    floors: "storeys",
+    planHint: "Click a zone to see what can be built there.",
+    planSource:
+      "Plan drawing: appendix 1 to resolution no. LIII/422/10 of the Kamień Pomorski Town Council of 26 March 2010. This preview is for information only; the official extract from the plan is binding.",
+    planLink: "Full text of the plan (PDF, in Polish)",
   },
   de: {
     eyebrow: "03 — Lage auf der Karte",
@@ -140,6 +178,19 @@ const content = {
     ask: "Grundstück anfragen",
     askStage: "Phase II anfragen",
     inTable: "In der Tabelle ansehen",
+    planTab: "Bebauungsplan",
+    zones: "Zonen des Bebauungsplans",
+    zoneArea: "Fläche der Zone",
+    height: "Höhe",
+    coverage: "Bebauung",
+    green: "Grünfläche",
+    upTo: "bis",
+    min: "mind.",
+    floors: "Geschosse",
+    planHint: "Klicken Sie auf eine Zone, um zu sehen, was dort gebaut werden darf.",
+    planSource:
+      "Planzeichnung: Anlage 1 zum Beschluss Nr. LIII/422/10 des Stadtrats von Kamień Pomorski vom 26. März 2010. Die Ansicht dient nur zur Information, verbindlich ist der amtliche Auszug aus dem Plan.",
+    planLink: "Vollständiger Plantext (PDF, auf Polnisch)",
   },
 };
 
@@ -213,11 +264,117 @@ function describePlot(id: CategoryId, properties: PlotProperties, language: Lang
   };
 }
 
+function describeZone(id: ZoneId, language: Language) {
+  const t = content[language];
+  const zone = zoning.find((item) => item.id === id)!;
+  const number = (value: number) => value.toLocaleString(language);
+  const rows = [
+    [t.use, zone.use[language]],
+    [t.zoneArea, `${number(zone.hectares)} ha`],
+    [t.height, `${t.upTo} ${zone.height} m, ${zone.floors} ${t.floors}`],
+    [t.coverage, `${t.upTo} ${zone.coverage}%`],
+    [t.green, `${t.min} ${zone.green}%`],
+  ]
+    .map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`)
+    .join("");
+
+  return {
+    tooltip: `${zone.symbol}, ${zone.use[language]}`,
+    popup: `<h3>${zone.symbol}</h3><dl>${rows}</dl>${zone.note ? `<p>${zone.note[language]}</p>` : ""}`,
+  };
+}
+
+/** Rysunek planu miejscowego na białym tle, pod nim kolorowe strefy z parametrami. */
+function PlanLayers({ language, active }: { language: Language; active: ZoneId | null }) {
+  return (
+    <>
+      <GeoJSON
+        key={`${language}-${active}`}
+        data={planZones}
+        style={(feature) => {
+          const id = feature?.properties.id as ZoneId;
+          return {
+            stroke: active === id,
+            color: "#102a32",
+            weight: 4,
+            fillColor: zoning.find((zone) => zone.id === id)?.color,
+            fillOpacity: active === null ? 0.5 : active === id ? 0.75 : 0.15,
+          };
+        }}
+        onEachFeature={(feature: Feature, layer) => {
+          const { tooltip, popup } = describeZone(feature.properties?.id, language);
+          if (!L.Browser.mobile) layer.bindTooltip(tooltip, { sticky: true });
+          layer.bindPopup(popup, {
+            className: "map__popup",
+            minWidth: 220,
+            maxWidth: 260,
+            autoPanPaddingTopLeft: [12, 76],
+            autoPanPaddingBottomRight: [12, 12],
+          });
+        }}
+      />
+      <Pane name="plan" style={{ zIndex: 440, pointerEvents: "none" }}>
+        <ImageOverlay url={planImage} bounds={planBounds} alt={content[language].planTab} />
+      </Pane>
+    </>
+  );
+}
+
+/** Na pełnym ekranie mapa pokazuje ten sam obszar w większej skali, a gesty działają od razu. */
+function FullscreenView({ open }: { open: boolean }) {
+  const map = useMap();
+  const wasOpen = useRef(false);
+  const gain = useRef(0);
+
+  useEffect(() => {
+    if (open === wasOpen.current) return;
+    wasOpen.current = open;
+
+    const area = map.getBounds();
+    const zoom = map.getZoom();
+    const center = map.getCenter();
+    // połówki poziomów, bo pełny ekran rzadko mieści cały kolejny poziom powiększenia
+    L.setOptions(map, { zoomSnap: open ? 0.5 : 1 });
+    const adjust = () => {
+      map.invalidateSize({ animate: false });
+      if (open) {
+        map.fitBounds(area, { animate: false });
+        gain.current = map.getZoom() - zoom;
+      } else map.setView(center, zoom - gain.current, { animate: false });
+    };
+    // przeglądarka zmienia rozmiar ramki w kilku krokach
+    const observer = new ResizeObserver(adjust);
+    observer.observe(map.getContainer());
+    const timer = window.setTimeout(() => observer.disconnect(), 1000);
+
+    if (L.Browser.mobile) map.dragging[open ? "enable" : "disable"]();
+    return () => {
+      window.clearTimeout(timer);
+      observer.disconnect();
+    };
+  }, [map, open]);
+
+  // obrót telefonu lub zmiana okna w trakcie oglądania
+  useEffect(() => {
+    const observer = new ResizeObserver(() => map.invalidateSize({ animate: false }));
+    observer.observe(map.getContainer());
+    return () => observer.disconnect();
+  }, [map]);
+
+  return null;
+}
+
 /** Kółko myszy przybliża dopiero po kliknięciu mapy, żeby nie blokować przewijania strony. */
-function WheelZoomOnClick() {
+function WheelZoomOnClick({ always }: { always: boolean }) {
   const map = useMap();
 
   useEffect(() => {
+    if (always) {
+      map.scrollWheelZoom.enable();
+      return () => {
+        map.scrollWheelZoom.disable();
+      };
+    }
     const container = map.getContainer();
     const enable = () => map.scrollWheelZoom.enable();
     const disable = () => map.scrollWheelZoom.disable();
@@ -228,10 +385,12 @@ function WheelZoomOnClick() {
       container.removeEventListener("pointerdown", enable);
       container.removeEventListener("pointerleave", disable);
     };
-  }, [map]);
+  }, [always, map]);
 
   return null;
 }
+
+type Background = "streets" | "satellite" | "plan";
 
 type MapProps = {
   /** Działka wybrana w tabeli. Nowy obiekt = nowe żądanie, także dla tej samej działki. */
@@ -243,21 +402,59 @@ export default function Map({ focus, onShowInTable }: MapProps) {
   const { language } = useLanguage();
   const t = content[language];
   const [map, setMap] = useState<L.Map | null>(null);
-  const [background, setBackground] = useState<"satellite" | "streets">("streets");
+  const [background, setBackground] = useState<Background>(() =>
+    window.location.hash === PLAN_HASH ? "plan" : "streets",
+  );
+  const { ref: frame, open: fullscreen, toggle: toggleFullscreen, close: closeFullscreen } = useFullscreen();
+  const [activeZone, setActiveZone] = useState<ZoneId | null>(null);
+  const [lastFocus, setLastFocus] = useState(focus);
   const [active, setActive] = useState<CategoryId | null>(null);
   const [hovered, setHovered] = useState<Feature | null>(null);
   const [selected, setSelected] = useState<Feature | null>(null);
 
+  // działka wybrana w tabeli jest na mapie działek, a nie na planie
+  if (focus !== lastFocus) {
+    setLastFocus(focus);
+    if (background === "plan") setBackground("streets");
+  }
+
+  const showPlan = background === "plan";
+  const bounds = showPlan ? planBounds : siteBounds;
+
+  const changeBackground = (next: Background) => {
+    setBackground(next);
+    map?.closePopup();
+    if (next === "plan") map?.fitBounds(planBounds, boundsOptions);
+    // bez tego ponowne kliknięcie linku w menu nie otworzyłoby planu
+    else if (window.location.hash === PLAN_HASH) window.history.replaceState(null, "", "#map");
+  };
+
+  useEffect(() => {
+    if (!map) return;
+    const openPlan = () => {
+      if (window.location.hash !== PLAN_HASH) return;
+      setBackground("plan");
+      map.closePopup();
+      map.fitBounds(planBounds, boundsOptions);
+    };
+    window.addEventListener("hashchange", openPlan);
+    return () => window.removeEventListener("hashchange", openPlan);
+  }, [map]);
+
   useEffect(() => {
     if (!map || !focus) return;
 
-    map.eachLayer((layer) => {
-      const plot = layer as L.Polygon & { feature?: Feature };
-      // warstwa zaznaczenia ma te same działki, ale bez opisu
-      if (plot.feature?.properties?.numer !== focus.numer || !plot.getPopup()) return;
-      map.fitBounds(plot.getBounds(), { maxZoom: 17, animate: false });
-      plot.openPopup();
+    // po przejściu z planu miejscowego działki muszą najpierw wrócić na mapę
+    const timer = window.setTimeout(() => {
+      map.eachLayer((layer) => {
+        const plot = layer as L.Polygon & { feature?: Feature };
+        // warstwa zaznaczenia ma te same działki, ale bez opisu
+        if (plot.feature?.properties?.numer !== focus.numer || !plot.getPopup()) return;
+        map.fitBounds(plot.getBounds(), { maxZoom: 17, animate: false });
+        plot.openPopup();
+      });
     });
+    return () => window.clearTimeout(timer);
   }, [map, focus]);
 
   const outlined = [
@@ -283,10 +480,17 @@ export default function Map({ focus, onShowInTable }: MapProps) {
           </div>
 
           <div>
-            <div className="map__frame" role="region" aria-label={t.mapLabel}>
+            <div className="map__slot">
+            <div
+              ref={frame}
+              id={PLAN_HASH.slice(1)}
+              className={fullscreen ? "map__frame is-fullscreen" : "map__frame"}
+              role="region"
+              aria-label={t.mapLabel}
+            >
               <MapContainer
                 ref={setMap}
-                bounds={siteBounds}
+                bounds={bounds}
                 boundsOptions={boundsOptions}
                 zoomSnap={0.25}
                 maxZoom={19}
@@ -295,7 +499,8 @@ export default function Map({ focus, onShowInTable }: MapProps) {
                 zoomControl={false}
                 className="map__leaflet"
               >
-                <WheelZoomOnClick />
+                <WheelZoomOnClick always={fullscreen} />
+                <FullscreenView open={fullscreen} />
                 <ZoomControl
                   key={language}
                   position="topleft"
@@ -303,14 +508,16 @@ export default function Map({ focus, onShowInTable }: MapProps) {
                   zoomOutTitle={t.zoomOut}
                 />
 
-                {background === "satellite" ? (
+                {background === "satellite" && (
                   <TileLayer
                     key="satellite"
                     url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
                     attribution="Tiles &copy; Esri"
                     maxZoom={19}
                   />
-                ) : (
+                )}
+
+                {background === "streets" && (
                   <TileLayer
                     key="streets"
                     url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -319,7 +526,9 @@ export default function Map({ focus, onShowInTable }: MapProps) {
                   />
                 )}
 
-                {layers.map(({ id, data }) => (
+                {showPlan && <PlanLayers language={language} active={activeZone} />}
+
+                {!showPlan && layers.map(({ id, data }) => (
                   <GeoJSON
                     // nowy klucz odświeża opisy i style po zmianie języka lub wyboru w legendzie
                     key={`${id}-${language}-${active}`}
@@ -335,7 +544,9 @@ export default function Map({ focus, onShowInTable }: MapProps) {
                       popupContent.innerHTML = popup;
                       popupContent
                         .querySelector(".map__in-table")
-                        ?.addEventListener("click", () => onShowInTable(properties.numer ?? ""));
+                        ?.addEventListener("click", () => {
+                          void closeFullscreen().then(() => onShowInTable(properties.numer ?? ""));
+                        });
                       path.bindPopup(popupContent, {
                         className: "map__popup",
                         minWidth: 220,
@@ -354,7 +565,7 @@ export default function Map({ focus, onShowInTable }: MapProps) {
                   />
                 ))}
 
-                <GeoJSON
+                {!showPlan && <GeoJSON
                   key={`site-${language}-${active}-${background}`}
                   data={site}
                   interactive={false}
@@ -363,11 +574,12 @@ export default function Map({ focus, onShowInTable }: MapProps) {
                     weight: 3,
                     fill: false,
                   }}
-                />
+                />}
 
                 {/* Zaznaczenie ma własną warstwę nad działkami i obrysem inwestycji. */}
                 <Pane name="selection" style={{ zIndex: 450 }}>
-                  {outlined.length > 0 &&
+                  {!showPlan &&
+                    outlined.length > 0 &&
                     selectionLines.map((style) => (
                       <GeoJSON
                         key={`${style.color}-${outlinedKey}`}
@@ -381,48 +593,80 @@ export default function Map({ focus, onShowInTable }: MapProps) {
 
               <div className="map__controls">
                 <div className="map__backgrounds" role="group" aria-label={t.background}>
-                  {(["streets", "satellite"] as const).map((item) => (
+                  {(["streets", "satellite", "plan"] as const).map((item) => (
                     <button
                       key={item}
                       type="button"
                       aria-pressed={background === item}
-                      onClick={() => setBackground(item)}
+                      onClick={() => changeBackground(item)}
                     >
-                      {t[item]}
+                      {item === "plan" ? t.planTab : t[item]}
                     </button>
                   ))}
                 </div>
                 <button
                   type="button"
                   className="map__reset"
-                  onClick={() => map?.fitBounds(siteBounds, boundsOptions)}
+                  onClick={() => map?.fitBounds(bounds, boundsOptions)}
                 >
                   {t.reset}
                 </button>
+                <FullscreenButton open={fullscreen} onClick={toggleFullscreen} />
               </div>
+            </div>
             </div>
 
             <p className="map__hint">
               <span className="map__hint-mouse">{t.hintMouse}</span>
               <span className="map__hint-touch">{t.hintTouch}</span>
+              {showPlan && <> {t.planHint}</>}
             </p>
 
-            <div className="map__legend" role="group" aria-label={t.legend}>
-              {legend.map((id) => (
-                <button
-                  key={id}
-                  type="button"
-                  aria-pressed={active === id}
-                  onClick={() => setActive(active === id ? null : id)}
-                >
-                  <span className="map__legend-color" style={{ backgroundColor: categoryColors[id] }} />
-                  <span>
-                    <strong>{id === "ETAP2" ? t.stage : id}</strong>
-                    {categoryNames[language][id]}
-                  </span>
-                </button>
-              ))}
-            </div>
+            {showPlan && (
+              <>
+                <div className="map__legend" role="group" aria-label={t.zones}>
+                  {zoning.map(({ id, symbol, color, use }) => (
+                    <button
+                      key={id}
+                      type="button"
+                      aria-pressed={activeZone === id}
+                      onClick={() => setActiveZone(activeZone === id ? null : id)}
+                    >
+                      <span className="map__legend-color" style={{ backgroundColor: color }} />
+                      <span>
+                        <strong>{symbol}</strong>
+                        {use[language]}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                <p className="map__source">
+                  {t.planSource}{" "}
+                  <a href={PLAN_URL} target="_blank" rel="noreferrer">
+                    {t.planLink}
+                  </a>
+                </p>
+              </>
+            )}
+
+            {!showPlan && (
+              <div className="map__legend" role="group" aria-label={t.legend}>
+                {legend.map((id) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={active === id}
+                    onClick={() => setActive(active === id ? null : id)}
+                  >
+                    <span className="map__legend-color" style={{ backgroundColor: categoryColors[id] }} />
+                    <span>
+                      <strong>{id === "ETAP2" ? t.stage : id}</strong>
+                      {categoryNames[language][id]}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </div>

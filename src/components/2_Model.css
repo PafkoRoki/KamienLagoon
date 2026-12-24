@@ -25,6 +25,8 @@
 
 .model__content {
   display: grid;
+  /* szerokość modelu z pełnego ekranu nie może rozpychać strony */
+  grid-template-columns: minmax(0, 1fr);
   gap: clamp(2.5rem, 6vw, 6rem);
   padding: clamp(48px, 8vw, 120px) 0;
 }
@@ -53,10 +55,16 @@
   line-height: 1.45;
 }
 
-.model__frame {
-  position: relative;
+/* trzyma miejsce na stronie, gdy model jest na pełnym ekranie */
+.model__slot {
   height: min(76vh, 780px);
   min-height: 460px;
+}
+
+.model__frame {
+  position: relative;
+  height: 100%;
+  min-height: inherit;
   overflow: hidden;
   border: 1px solid var(--line);
   background: #dde5e7;
@@ -66,6 +74,42 @@
 .model__frame div,
 .model__frame canvas {
   touch-action: pan-y !important;
+}
+
+.model__frame.is-fullscreen div,
+.model__frame.is-fullscreen canvas {
+  touch-action: none !important;
+}
+
+.model__frame .fullscreen-button {
+  position: absolute;
+  right: 1rem;
+  bottom: 1rem;
+}
+
+.model__frame .model__card {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  width: min(400px, calc(100% - 2rem));
+  max-height: calc(100% - 6rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--white);
+}
+
+.model__frame.is-fullscreen .model__card,
+.model__frame.is-fullscreen .model__card div {
+  touch-action: pan-y !important;
+}
+
+.model__card-close {
+  float: right;
+  width: 44px;
+  height: 44px;
+  margin: -0.75rem -0.75rem 0 0;
+  font-size: 1.5rem;
+  cursor: pointer;
 }
 
 .model__frame canvas {
@@ -133,6 +177,55 @@
   color: var(--white);
 }
 
+.model__label {
+  position: absolute;
+  bottom: 1rem;
+  left: 1rem;
+  display: flex;
+  align-items: center;
+  /* miejsce na przycisk pełnego ekranu */
+  max-width: calc(100% - 6rem);
+  background: var(--white);
+  color: var(--navy);
+}
+
+.model__label p {
+  padding: 0.6rem 0 0.6rem 1rem;
+  font-size: 0.85rem;
+  line-height: 1.35;
+}
+
+.model__label strong {
+  margin-right: 0.6rem;
+}
+
+.model__label button {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+
+.model__choose {
+  display: grid;
+  gap: 0.4rem;
+  margin-top: 1.25rem;
+  color: var(--sea);
+}
+
+.model__choose select {
+  width: 100%;
+  min-height: 48px;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  background: var(--white);
+  color: var(--navy);
+  font: inherit;
+  cursor: pointer;
+}
+
+.model__choose select:focus-visible,
 .model__frame button:focus-visible,
 .model__zones button:focus-visible {
   outline: 2px solid var(--sea);
@@ -162,6 +255,11 @@
   .model__hint-touch {
     display: inline;
   }
+}
+
+.model__pick {
+  color: var(--sea);
+  line-height: 1.5;
 }
 
 .model__details {
@@ -269,7 +367,7 @@
     margin-top: 2rem;
   }
 
-  .model__frame {
+  .model__slot {
     height: 68vh;
     min-height: 400px;
   }
@@ -286,6 +384,25 @@
     padding: 0.4rem;
     font-size: 0.75rem;
     line-height: 1.2;
+  }
+
+  .model__frame .fullscreen-button {
+    top: 4.5rem;
+    right: 0.75rem;
+    bottom: auto;
+  }
+
+  .model__frame .model__card {
+    top: auto;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    max-height: 42%;
+    padding: 1rem;
+  }
+
+  .model__label {
+    max-width: calc(100% - 2rem);
   }
 
   .model__zones {

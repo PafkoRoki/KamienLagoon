@@ -15,7 +15,7 @@ def mesh(n,v,f,ms,mi=None,uv=None):
     me.update(); o=bpy.data.objects.new(n,me); C.collection.objects.link(o); return o
 # teren i nawierzchnie: siatki z siatka.py (kazda dzialka, ulica i chodnik to osobna powierzchnia)
 SI=np.load(D+'/siatki.npz')
-KOL=dict(jezdnia=(.11,.115,.12),lacznik=(.11,.115,.12),zolcinska=(.16,.155,.15),znaki=(.85,.85,.83),kraweznik=(.62,.61,.58),chodnik=(.56,.52,.46),opaska=(.6,.59,.56),podworze=(.5,.44,.35),pierscien=(.45,.27,.18),wyspa=(.55,.52,.47),obrzeze=(.45,.43,.38),rabata=(.2,.28,.1),faktura=(.8,.6,.12))
+KOL=dict(zjazd=(.13,.135,.14),jezdnia=(.11,.115,.12),lacznik=(.11,.115,.12),zolcinska=(.16,.155,.15),znaki=(.85,.85,.83),kraweznik=(.62,.61,.58),chodnik=(.56,.52,.46),opaska=(.6,.59,.56),podworze=(.5,.44,.35),pierscien=(.45,.27,.18),wyspa=(.55,.52,.47),obrzeze=(.45,.43,.38),rabata=(.2,.28,.1),faktura=(.8,.6,.12))
 gleba=mat('teren',(1,1,1),.95,D+'/tex_projekt.png')
 for n in ['teren','teren_srodek','teren_lacznik','trawnik']+list(KOL):
     v,f=SI[n+'_v'],SI[n+'_f']; g=n in('teren','teren_srodek','teren_lacznik','trawnik')
@@ -30,7 +30,10 @@ mesh('cokol',v,[(i,(i+1)%n,(i+1)%n+n,i+n)[::-1] for i in range(n)],[mat('cokol',
 mesh('woda',[(-700,-675,0),(700,-675,0),(700,675,0),(-700,675,0)],[(0,1,2,3)],[mat('woda',(.035,.085,.1),.12)])
 wm=bpy.data.materials['woda'].node_tree; wb=wm.nodes['Principled BSDF']; tc=wm.nodes.new('ShaderNodeNewGeometry'); bp=wm.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value=.35; nn=wm.nodes.new('ShaderNodeTexNoise'); nn.inputs['Scale'].default_value=.12; nn.inputs['Detail'].default_value=6; wm.links.new(tc.outputs['Position'],nn.inputs['Vector']); wm.links.new(nn.outputs[0],bp.inputs['Height']); wm.links.new(bp.outputs[0],wb.inputs['Normal'])
 # budynki z koncepcji SketchUp, kondygnacja po kondygnacji
-M=[mat('sciana',(.9,.89,.86)),mat('szklo',(.2,.29,.33),.25),mat('dach',(.42,.2,.14)),mat('zielony_dach',(.36,.46,.2),.95),mat('drewno',(.5,.36,.22),.9)]
+# makieta: wszystkie budynki w jednym cieplym bialym macie, szklo jak mleczna pleksi; kolor maja tylko dachy zielone
+BIEL=(.87,.845,.79); PLEKSI=(.27,.31,.32)
+M=[mat('sciana',BIEL,.9),mat('szklo',PLEKSI,.6),mat('dach',BIEL,.9),mat('zielony_dach',(.36,.46,.2),.95),mat('drewno',(.5,.36,.22),.9),mat('dach_ogrod',(.17,.29,.06),.95),mat('balustrada',(.8,.84,.84),.4),mat('panel_sloneczny',(.03,.045,.06),.35)]
+_b=M[6]; _b.node_tree.nodes['Principled BSDF'].inputs['Alpha'].default_value=.28; _b.blend_method='BLEND'
 def area(p): return sum(a[0]*b[1]-b[0]*a[1] for a,b in zip(p,p[1:]+p[:1]))/2
 def ccw(p): return p if area(p)>0 else p[::-1]
 class Bryla:
@@ -42,22 +45,17 @@ class Bryla:
         if bottom: s.f.append(tuple(range(k+n-1,k-1,-1))); s.m.append(m)
     def make(s,n): return mesh(n,s.v,s.f,M,s.m)
 bz={}
-for b in sc['buildings']:
-    g=bz.setdefault(b['zone'],Bryla()); fl=b['floors']; ks=b['use']=='ks'
-    for i,f in enumerate(fl):
-        z0,z1=f['z0'],f['z1']
-        if i==0:
-            for p in f['slab']: g.prism(p,b['lo'] if b['lo'] is not None else z0-.1,z0+.15,0)
-        for p in f['glass']: g.prism(p,z0,z1,1,False)
-        band=min(1.3 if ks else .95,(z1-z0)*.45)
-        for p in f['slab']: g.prism(p,z1-band,z1+.12,0,mt=3 if b['green0'] else None,bottom=True)
-    if not b['green0'] and not ks:
-        for p in fl[-1]['roof']: g.prism(p,z1,z1+.7,0)
-for h in sc['houses']:
-    g=bz.setdefault(h['zone'],Bryla())
+NM=dict(szklo=1,rama=0,bialy=0,drewno=0,taras=0,lamela=0,zielony=3,zielen=5,balustrada=6,panel=7)
+# kazdy budynek to osobny obiekt budynek_000... (numer jak w scena2.json, domy po budynkach); siatki: fasady.py
+for i,h in enumerate(sc['houses']):
+    g=bz.setdefault(len(sc['buildings'])+i,Bryla())
     for m,p in h['faces']:
         k=len(g.v); g.v.extend(p); g.f.append(tuple(range(k,k+len(p)))); g.m.append(2 if m else 0)
-for z,g in bz.items(): g.make('zabudowa_'+z)
+def doklej(g,d):
+    for m,(v,f) in d.items(): k=len(g.v); g.v.extend(map(tuple,v)); g.f.extend(tuple(i+k for i in q) for q in f); g.m.extend([NM[m]]*len(f))
+FA=json.load(open(D+'/fasady.json')); doklej(bz.setdefault(75,Bryla()),FA['falowiec'])
+for z,d in FA['siatki'].items(): doklej(bz.setdefault(int(z),Bryla()),d)
+for z,g in bz.items(): g.make('budynek_%03d'%z)
 g=Bryla()
 MA=json.load(open(D+'/marina.json'))      # pomosty, odnogi i pale z lodzie.py
 for p,z0,z1 in MA['plyty']: g.prism(p,z0,z1,4,bottom=True)
@@ -105,23 +103,32 @@ for k in('ogrodzenia','ulica'):
 RE=np.load(D+'/rek.npz')
 for n,v,f,c in(('rekreacja_teren',SI['rekreacja_teren_v'],SI['rekreacja_teren_f'],np.load(D+'/rek_kol.npy')),('rekreacja',RE['v'],RE['f'],RE['c'])):
     o=mesh(n,v.tolist(),f.tolist(),[md]); a=o.data.color_attributes.new('Col','BYTE_COLOR','POINT'); a.data.foreach_set('color',np.c_[c,np.ones(len(c))].ravel())
+# zielen projektowana: dachy zielone, rabaty i zywoploty (zielen.py)
+ZI=np.load(D+'/zielen.npz'); o=mesh('zielen',ZI['v'].tolist(),ZI['f'].tolist(),[md]); a=o.data.color_attributes.new('Col','BYTE_COLOR','POINT'); a.data.foreach_set('color',np.c_[ZI['c'],np.ones(len(ZI['c']))].ravel())
 # lodzie low poly: w pliku po jednej sztuce kazdego typu, kolory w wierzcholkach (kadlub bialy, barwiony na stronie)
 LO=np.load(D+'/lodzie.npz'); wz={}; ml=bpy.data.materials.new('lodz'); ml.use_nodes=True; at=ml.node_tree.nodes.new('ShaderNodeVertexColor'); at.layer_name='Col'; ml.node_tree.links.new(at.outputs[0],ml.node_tree.nodes['Principled BSDF'].inputs['Base Color'])
 for k in sorted({n[:-2] for n in LO.files}):
     o=mesh(k,LO[k+'_v'].tolist(),LO[k+'_f'].tolist(),[ml]); c=LO[k+'_c']; a=o.data.color_attributes.new('Col','FLOAT_COLOR','POINT'); a.data.foreach_set('color',np.c_[c,np.ones(len(c))].ravel()); wz[k]=o
 bpy.ops.object.select_all(action='SELECT'); bpy.data.objects['teren_srodek'].hide_render=True; bpy.data.objects['teren_lacznik'].hide_render=True; bpy.ops.export_scene.gltf(filepath=D+'/lagoon.glb',export_format='GLB',export_image_format='NONE',export_normals=False,export_yup=True,use_selection=True)
+PN=np.fromfile(D+'/panele.bin','<i2').reshape(-1,6)/np.array([50,50,50,50,100,1000]); a=PN[:,5]; dv=np.c_[np.cos(a),np.sin(a)]*PN[:,4:5]/2; gv=np.c_[-np.sin(a),np.cos(a)]*.035; Q=[PN[:,:2]+e*dv+o*gv for e,o in((-1,-1),(1,-1),(1,1),(-1,1))]; V=np.stack([np.c_[q,PN[:,2]+t*PN[:,3]] for t in(0,1) for q in Q],1).reshape(-1,3); mesh('panele',V.tolist(),[(8*i+c,8*i+(c+1)%4,8*i+4+(c+1)%4,8*i+4+c) for i in range(len(PN)) for c in range(4)],[M[0]])      # na stronie jako instancje
 for t,x,y,k,s,_ in MA['lodzie']:                # rozstawienie w renderze i .blend
     for cz in('kadlub','reszta'): o=bpy.data.objects.new('lodka',wz['lodz_%s_%s'%(t,cz)].data); o.location=(x,y,0); o.rotation_euler=(0,0,k); o.scale=(s,s,s); C.collection.objects.link(o)
 for o in wz.values(): bpy.data.objects.remove(o)
 # drzewa tylko do renderu i pliku .blend
-ln=bpy.data.materials.new; lisc=mat('liscie',(.13,.22,.08),.95)
+ln=bpy.data.materials.new; lisc=mat('liscie_istniejace',(.075,.115,.045),.95)
 bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2,radius=1); ball=bpy.context.object; ball.data.materials.append(lisc); ball.location=(0,0,-500)
 coll=bpy.data.collections.new('drzewa'); C.collection.children.link(coll)
 for x,y,z,h in trees['pro']:
     o=bpy.data.objects.new('drzewo',ball.data); o.location=(x,y,z+h*.55); o.scale=(h*.33,h*.33,h*.48); coll.objects.link(o)
+def kula(n,k):
+    d=ball.data.copy(); d.materials.clear(); d.materials.append(mat(n,k,.95)); return d
+NO=[kula('liscie_nowe',(.16,.30,.05)),kula('liscie_kolumnowe',(.10,.24,.05)),kula('wisnia',(.22,.38,.08)),kula('brzoza',(.24,.38,.08))]; RO=[(.27,.34),(.14,.42),(.29,.28),(.21,.38)]
+for x,y,z,h,t in trees['nowe']: r,w=RO[int(t)]; o=bpy.data.objects.new('drzewo_nowe',NO[int(t)]); o.location=(x,y,z+h*(1-w)); o.scale=(h*r,h*r,h*w); coll.objects.link(o)
+KK=[kula('krzew%d'%i,k) for i,k in enumerate(((.10,.2,.04),(.15,.27,.06),(.06,.14,.03),(.14,.28,.08),(.24,.36,.08),(.3,.42,.12),(.08,.12,.04)))]
+for x,y,z,s,t in trees['krzewy']: o=bpy.data.objects.new('krzew',KK[int(t)]); o.location=(x,y,z+s*.3); o.scale=(s*.5,s*.5,s*.42); coll.objects.link(o)
 pien=mat('pien',(.2,.14,.09)); bpy.ops.mesh.primitive_cylinder_add(vertices=6,radius=1,depth=1); pn=bpy.context.object; pn.data.materials.append(pien); pn.location=(0,0,-500)
 for x,y,z,h in json.load(open(D+'/szpalery.json')):
-    o=bpy.data.objects.new('szpaler',ball.data); o.location=(x,y,z+h*.64); o.scale=(h*.25,h*.25,h*.36); coll.objects.link(o)
+    o=bpy.data.objects.new('szpaler',NO[0]); o.location=(x,y,z+h*.64); o.scale=(h*.25,h*.25,h*.36); coll.objects.link(o)
     o=bpy.data.objects.new('pien',pn.data); o.location=(x,y,z+h*.18); o.scale=(h*.018,h*.018,h*.36); coll.objects.link(o)
 s=bpy.data.lights.new('slonce','SUN'); s.energy=4.2; s.angle=.02; s.color=(1,.93,.82); o=bpy.data.objects.new('slonce',s); o.rotation_euler=(math.radians(52),0,math.radians(-38)); C.collection.objects.link(o)
 w=bpy.data.worlds.new('w'); C.world=w; w.use_nodes=True; w.node_tree.nodes['Background'].inputs[0].default_value=(.75,.85,1,1); w.node_tree.nodes['Background'].inputs[1].default_value=.75
@@ -136,5 +143,6 @@ try:
         except Exception: pass
 except Exception as e: print(e)
 bpy.ops.file.pack_all(); bpy.ops.wm.save_as_mainfile(filepath=D+'/lagoon.blend')
-C.render.filepath=D+'/render.png'; bpy.ops.render.render(write_still=True)
+C.render.filepath=D+'/render.png'
+if not os.environ.get('BEZ_RENDERU'): bpy.ops.render.render(write_still=True)
 print('TROJKATY',{o.name:sum(len(p.vertices)-2 for p in o.data.polygons) for o in C.collection.objects if o.type=='MESH'})
