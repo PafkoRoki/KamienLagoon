@@ -13,6 +13,7 @@ import paverTexture from "../assets/model/faktura-kostka.webp";
 import groundNow from "../assets/model/teren-obecny.webp";
 import groundPlan from "../assets/model/teren-projekt.webp";
 import waterShore from "../assets/model/woda-glebia.webp";
+import waterShoreNow from "../assets/model/woda-glebia-obecna.webp";
 import waterWaves from "../assets/model/woda-fale.webp";
 import scene from "../assets/model/scena.json";
 import { buildings, type Building } from "../lib/buildings";
@@ -485,7 +486,9 @@ function Surfaces({ nodes, list }: { nodes: Record<string, THREE.Mesh>; list: Su
 
 /** Tafla zalewu. Fale ruszają się tylko, gdy model widać na ekranie i system nie prosi o ograniczenie ruchu. */
 function LagoonSurface({ mode }: { mode: ModelMode }) {
-  const [waves, shore] = useLoader(THREE.TextureLoader, [waterWaves, waterShore]);
+  const [waves, shorePlan, shoreNow] = useLoader(THREE.TextureLoader, [waterWaves, waterShore, waterShoreNow]);
+  // zatoczka z plażą istnieje tylko w koncepcji
+  const shore = mode === "now" ? shoreNow : shorePlan;
   const canvas = useThree((state) => state.gl.domElement);
   const invalidate = useThree((state) => state.invalidate);
   const changed = useRef(true);

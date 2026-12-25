@@ -78,6 +78,7 @@ const content = {
     whole: "Cała strefa",
     close: "Odznacz budynek",
     closeCard: "Zamknij opis",
+    beachNote: "Plaża leży poza granicą inwestycji. Jest planowana i wymaga uzgodnień.",
     limitsNote: "Kolorowe bryły pokazują największą wysokość w strefie, a nie dopuszczalną kubaturę.",
     disclaimer:
       "Budynki pokazują koncepcję, a nie projekt budowlany, i mogą różnić się od parametrów planu. Podane wartości są orientacyjne, wiążący jest wypis z planu.",
@@ -123,6 +124,7 @@ const content = {
     whole: "Whole zone",
     close: "Deselect building",
     closeCard: "Close details",
+    beachNote: "The beach lies outside the site boundary. It is planned and subject to approvals.",
     limitsNote: "Coloured volumes show the maximum height in each zone, not the permitted building volume.",
     disclaimer:
       "The buildings show a concept, not a building design, and may differ from the parameters of the plan. Figures are indicative; the official extract from the plan is binding.",
@@ -168,6 +170,7 @@ const content = {
     whole: "Ganze Zone",
     close: "Auswahl aufheben",
     closeCard: "Details schließen",
+    beachNote: "Der Strand liegt außerhalb der Grundstücksgrenze. Er ist geplant und bedarf noch der Genehmigung.",
     limitsNote: "Die farbigen Körper zeigen die maximale Höhe je Zone, nicht das zulässige Bauvolumen.",
     disclaimer:
       "Die Gebäude zeigen ein Konzept, keinen Bauentwurf, und können von den Vorgaben des Plans abweichen. Die Werte sind Richtwerte, verbindlich ist der amtliche Planauszug.",
@@ -349,6 +352,7 @@ export default function Model() {
               <span className="model__hint-touch">{t.hintTouch}</span>
               {mode === "limits" && <> {t.limitsNote}</>}
             </p>
+            {mode !== "now" && <p className="model__hint">{t.beachNote}</p>}
 
             <div className="model__details">
               <div className="model__zones" role="group" aria-label={t.zones}>
