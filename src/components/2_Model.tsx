@@ -83,7 +83,7 @@ const content = {
     disclaimer:
       "Budynki pokazują koncepcję, a nie projekt budowlany, i mogą różnić się od parametrów planu. Podane wartości są orientacyjne, wiążący jest wypis z planu.",
     source: "Uchwała nr LIII/422/10 (PDF)",
-    data: "Rzeźba terenu i ortofotomapa: GUGiK. Przebieg ul. Żółcińskiej: © OpenStreetMap.",
+    data: "Rzeźba terenu i ortofotomapa: GUGiK. Budynki w okolicy, marina i przebieg ul. Żółcińskiej: © OpenStreetMap.",
   },
   en: {
     eyebrow: "04 — 3D model",
@@ -129,7 +129,7 @@ const content = {
     disclaimer:
       "The buildings show a concept, not a building design, and may differ from the parameters of the plan. Figures are indicative; the official extract from the plan is binding.",
     source: "Resolution no. LIII/422/10 (PDF, in Polish)",
-    data: "Terrain and aerial imagery: GUGiK. Course of ul. Żółcińska: © OpenStreetMap.",
+    data: "Terrain and aerial imagery: GUGiK. Surrounding buildings, marina and course of ul. Żółcińska: © OpenStreetMap.",
   },
   de: {
     eyebrow: "04 — 3D-Modell",
@@ -175,7 +175,7 @@ const content = {
     disclaimer:
       "Die Gebäude zeigen ein Konzept, keinen Bauentwurf, und können von den Vorgaben des Plans abweichen. Die Werte sind Richtwerte, verbindlich ist der amtliche Planauszug.",
     source: "Beschluss Nr. LIII/422/10 (PDF, polnisch)",
-    data: "Gelände und Luftbild: GUGiK. Verlauf der ul. Żółcińska: © OpenStreetMap.",
+    data: "Gelände und Luftbild: GUGiK. Umliegende Gebäude, Marina und Verlauf der ul. Żółcińska: © OpenStreetMap.",
   },
 };
 

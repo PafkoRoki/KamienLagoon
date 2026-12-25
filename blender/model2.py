@@ -18,7 +18,10 @@ SI=np.load(D+'/siatki.npz')
 KOL=dict(zjazd=(.13,.135,.14),jezdnia=(.11,.115,.12),lacznik=(.11,.115,.12),zolcinska=(.16,.155,.15),znaki=(.85,.85,.83),kraweznik=(.62,.61,.58),chodnik=(.56,.52,.46),opaska=(.6,.59,.56),podworze=(.5,.44,.35),pierscien=(.45,.27,.18),wyspa=(.55,.52,.47),obrzeze=(.45,.43,.38),rabata=(.2,.28,.1),faktura=(.8,.6,.12))
 gleba=mat('teren',(1,1,1),.95,D+'/tex_projekt.png')
 for n in ['teren','teren_srodek','teren_lacznik','trawnik']+list(KOL):
-    v,f=SI[n+'_v'],SI[n+'_f']; g=n in('teren','teren_srodek','teren_lacznik','trawnik')
+    v,f=SI[n+'_v'].copy(),SI[n+'_f']
+    if n=='teren':      # przy marinie po stronie miasta stary NMT mial slady pomostow; dno z okolica.py
+        q=(v[:,1]<-555)&(v[:,0]<-140)&(v[:,0]>-470); ZO=np.load(D+'/okolica/z.npy'); v[q,2]=np.minimum(v[q,2],ZO[(999.5-v[q,1]).round().astype(int),(v[q,0]+999.5).round().astype(int)])
+    g=n in('teren','teren_srodek','teren_lacznik','trawnik')
     o=mesh(n if g else 'droga_'+n,v.tolist(),f.tolist(),[gleba if g else mat('droga_'+n,KOL[n],.9)],uv=np.c_[(v[:,0]+700)/1400,(v[:,1]+675)/1350] if g else None)
     if g: o.data.polygons.foreach_set('use_smooth',[True]*len(f))
 st=7; r=np.arange(0,1350,st); c=np.arange(0,1400,st); r[-1]=1349; c[-1]=1399
@@ -64,7 +67,7 @@ g.make('molo')
 # istniejaca czerwona kladka do Kamienia Pomorskiego: os z ortofotomapy, wyglad i rozstaw podpor ze zdjec
 KM=[mat('kladka_stal',(.78,.09,.03),.6),mat('kladka_deski',(.36,.27,.18),.9),mat('kladka_beton',(.62,.59,.52),.9)]
 kv,kf,km=[],[],[]
-Y0,Y1,HD=-385.,-674.6,1.9; SK=math.hypot(1,.18744); L=(Y0-Y1)*SK; ux,uy=-.18744/SK,-1/SK
+Y0,Y1,HD=-385.,-738.,1.9; SK=math.hypot(1,.18744); L=(Y0-Y1)*SK; ux,uy=-.18744/SK,-1/SK
 gz=lambda x,y: float(T[min(1349,int(675-y)),int(x+700)])
 z_start=gz(.18744*Y0-27.418,Y0)+.12
 def deck(s): return z_start+(HD-z_start)*min(1,s/16)      # lagodne zejscie na brzeg
@@ -109,6 +112,7 @@ ZI=np.load(D+'/zielen.npz'); o=mesh('zielen',ZI['v'].tolist(),ZI['f'].tolist(),[
 LO=np.load(D+'/lodzie.npz'); wz={}; ml=bpy.data.materials.new('lodz'); ml.use_nodes=True; at=ml.node_tree.nodes.new('ShaderNodeVertexColor'); at.layer_name='Col'; ml.node_tree.links.new(at.outputs[0],ml.node_tree.nodes['Principled BSDF'].inputs['Base Color'])
 for k in sorted({n[:-2] for n in LO.files}):
     o=mesh(k,LO[k+'_v'].tolist(),LO[k+'_f'].tolist(),[ml]); c=LO[k+'_c']; a=o.data.color_attributes.new('Col','FLOAT_COLOR','POINT'); a.data.foreach_set('color',np.c_[c,np.ones(len(c))].ravel()); wz[k]=o
+[bpy.data.objects.remove(bpy.data.objects[k]) for k in('cokol','woda')]   # strona ma wlasna tafle, a cokol jest w okolica.glb
 bpy.ops.object.select_all(action='SELECT'); bpy.data.objects['teren_srodek'].hide_render=True; bpy.data.objects['teren_lacznik'].hide_render=True; bpy.ops.export_scene.gltf(filepath=D+'/lagoon.glb',export_format='GLB',export_image_format='NONE',export_normals=False,export_yup=True,use_selection=True)
 PN=np.fromfile(D+'/panele.bin','<i2').reshape(-1,6)/np.array([50,50,50,50,100,1000]); a=PN[:,5]; dv=np.c_[np.cos(a),np.sin(a)]*PN[:,4:5]/2; gv=np.c_[-np.sin(a),np.cos(a)]*.035; Q=[PN[:,:2]+e*dv+o*gv for e,o in((-1,-1),(1,-1),(1,1),(-1,1))]; V=np.stack([np.c_[q,PN[:,2]+t*PN[:,3]] for t in(0,1) for q in Q],1).reshape(-1,3); mesh('panele',V.tolist(),[(8*i+c,8*i+(c+1)%4,8*i+4+(c+1)%4,8*i+4+c) for i in range(len(PN)) for c in range(4)],[M[0]])      # na stronie jako instancje
 for t,x,y,k,s,_ in MA['lodzie']:                # rozstawienie w renderze i .blend

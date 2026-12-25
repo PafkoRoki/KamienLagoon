@@ -123,6 +123,27 @@
   outline-offset: 2px;
 }
 
+/* numery działek ewidencyjnych */
+.map__parcel span {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  color: #102a32;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  text-shadow: 0 0 2px #fff, 0 0 3px #fff, 0 0 3px #fff;
+}
+
+.map__parcel.is-plan span {
+  color: #075d70;
+}
+
+.map__parcel.is-light span {
+  color: #fff;
+  text-shadow: 0 0 2px #102a32, 0 0 3px #102a32, 0 0 3px #102a32;
+}
+
 .map__hint {
   padding: 0.75rem 0 1.5rem;
   color: var(--muted);

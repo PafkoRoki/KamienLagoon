@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useLoader, useThree, type ThreeEvent } from "@react-three/fiber";
 import { Line, OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
@@ -7,6 +7,9 @@ import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.j
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 import modelUrl from "../assets/model/lagoon.glb?url";
+import aroundUrl from "../assets/model/okolica.glb?url";
+import groundAround from "../assets/model/teren-okolica.webp";
+import around from "../assets/model/okolica.json";
 import panelsUrl from "../assets/model/panele.bin?url";
 import asphaltTexture from "../assets/model/faktura-asfalt.webp";
 import paverTexture from "../assets/model/faktura-kostka.webp";
@@ -37,6 +40,8 @@ type SiteModelProps = {
 const zones = scene.zones as { id: ZoneId; poly: [number, number][] }[];
 const limits = scene.limits as { id: ZoneId; h: number; base: number; poly: [number, number][] }[];
 const SUN: [number, number, number] = [-420, 520, 330];
+/** Punkt, na który patrzy kamera: brzeg inwestycji, żeby w kadrze zmieściło się nabrzeże Kamienia Pomorskiego. */
+const TARGET: [number, number, number] = [-40, 0, 270];
 /** Obrysy i bryły limitów: widzi je kamera, ale nie odbijają się w wodzie. */
 const OVERLAY = 1;
 // ulica Żółcińska: oś istniejącej jezdni [x, północ, wysokość]
@@ -174,8 +179,9 @@ function PlannedGreenery() {
 
 type Boat = [type: string, x: number, north: number, heading: number, scale: number, color: string];
 
-const fleet = scene.boats as Boat[];
-const boats = [...new Set(fleet.map(([type]) => type))].map((type) => [type, fleet.filter((boat) => boat[0] === type)] as const);
+const byType = (list: Boat[]) => [...new Set(list.map(([type]) => type))].map((type) => [type, list.filter((boat) => boat[0] === type)] as const);
+const boats = byType(scene.boats as Boat[]);
+const townBoats = byType(around.boats as Boat[]);
 
 /** Łodzie jednego typu: kadłub w kolorze danej łodzi, reszta (pokład, kabina, żagle) w kolorach z modelu. */
 function BoatType({ type, list, nodes }: { type: string; list: Boat[]; nodes: Record<string, THREE.Mesh> }) {
@@ -485,7 +491,7 @@ function Surfaces({ nodes, list }: { nodes: Record<string, THREE.Mesh>; list: Su
 }
 
 /** Tafla zalewu. Fale ruszają się tylko, gdy model widać na ekranie i system nie prosi o ograniczenie ruchu. */
-function LagoonSurface({ mode }: { mode: ModelMode }) {
+function LagoonSurface({ mode, complete }: { mode: ModelMode; complete: boolean }) {
   const [waves, shorePlan, shoreNow] = useLoader(THREE.TextureLoader, [waterWaves, waterShore, waterShoreNow]);
   // zatoczka z plażą istnieje tylko w koncepcji
   const shore = mode === "now" ? shoreNow : shorePlan;
@@ -499,7 +505,7 @@ function LagoonSurface({ mode }: { mode: ModelMode }) {
   useEffect(() => {
     changed.current = true;
     invalidate();
-  }, [mode, invalidate]);
+  }, [mode, complete, invalidate]);
 
   useEffect(() => {
     const still = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -535,11 +541,76 @@ function LagoonSurface({ mode }: { mode: ModelMode }) {
   return <primitive object={water.mesh} />;
 }
 
+const aroundTrees = group(around.trees, 4, 2, pine);
+
+/** Teren składa się z dwóch siatek. Na ich styku obie dostają te same normalne, więc cieniowanie jest ciągłe. */
+function joinSeam(geometry: THREE.BufferGeometry) {
+  const position = geometry.getAttribute("position");
+  const normal = geometry.getAttribute("normal");
+  const seam = around.seam;
+  for (let i = 0; i < position.count; i++) {
+    const [x, north] = [position.getX(i), -position.getZ(i)];
+    if (Math.abs(Math.abs(x) - 700) > 0.05 && Math.abs(Math.abs(north) - 675) > 0.05) continue;
+    for (let j = 0; j < seam.length; j += 5) {
+      if (Math.abs(seam[j] - x) > 0.05 || Math.abs(seam[j + 1] - north) > 0.05) continue;
+      normal.setXYZ(i, seam[j + 2], seam[j + 4], -seam[j + 3]);
+      break;
+    }
+  }
+  return geometry;
+}
+
+/** Okrąg makiety poza terenem opracowanym szczegółowo: pola, osiedle, nabrzeże i stare miasto w Kamieniu Pomorskim. */
+function Surroundings({ nodes, onReady }: { nodes: Record<string, THREE.Mesh>; onReady: () => void }) {
+  const { nodes: parts } = useLoader(GLTFLoader, aroundUrl, (loader) => loader.setMeshoptDecoder(MeshoptDecoder)) as unknown as { nodes: Record<string, THREE.Mesh> };
+  const source = useLoader(THREE.TextureLoader, groundAround);
+
+  const map = useMemo(() => {
+    const texture = source.clone();
+    texture.flipY = false;
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = 8;
+    return texture;
+  }, [source]);
+
+  const ground = useMemo(() => {
+    const geometry = parts.okolica_teren.geometry.clone();
+    geometry.computeVertexNormals();
+    return joinSeam(geometry);
+  }, [parts]);
+
+  useEffect(onReady, [onReady]);
+
+  return (
+    <>
+      <mesh geometry={ground} receiveShadow raycast={() => null}>
+        <meshStandardMaterial map={map} roughness={1} />
+      </mesh>
+      <mesh geometry={parts.okolica_cokol.geometry} raycast={() => null}>
+        <meshStandardMaterial color="#d9d6cc" roughness={1} side={THREE.DoubleSide} />
+      </mesh>
+      {["okolica_miasto", "okolica_katedra", "okolica_pomosty"].map((name) => (
+        <mesh key={name} geometry={parts[name].geometry} castShadow receiveShadow raycast={() => null}>
+          <meshStandardMaterial vertexColors roughness={0.9} flatShading side={THREE.DoubleSide} />
+        </mesh>
+      ))}
+      {aroundTrees.map((rows, kind) => (
+        <Plants key={kind} geometry={wild[kind]} rows={rows} tint={wildTints[kind]} />
+      ))}
+      {townBoats.map(([type, list]) => (
+        <BoatType key={type} type={type} list={list} nodes={nodes} />
+      ))}
+    </>
+  );
+}
+
 function Scene({ mode, selected, building, onSelect, onReady }: SiteModelProps) {
   const { nodes } = useLoader(GLTFLoader, modelUrl, (loader) => loader.setMeshoptDecoder(MeshoptDecoder)) as unknown as { nodes: Record<string, THREE.Mesh> };
   const [textureNow, texturePlan] = useLoader(THREE.TextureLoader, [groundNow, groundPlan]);
   const invalidate = useThree((state) => state.invalidate);
   const [hovered, setHovered] = useState<Building | null>(null);
+  const [complete, setComplete] = useState(false);
+  const showAround = useCallback(() => setComplete(true), []);
 
   const [mapNow, mapPlan] = useMemo(
     () =>
@@ -560,7 +631,7 @@ function Scene({ mode, selected, building, onSelect, onReady }: SiteModelProps) 
       geometry.computeVertexNormals();
       return geometry;
     };
-    return { around: smooth("teren"), now: smooth("teren_srodek"),
+    return { around: joinSeam(smooth("teren")), now: smooth("teren_srodek"),
       nowLinks: smooth("teren_lacznik"), plan: smooth("trawnik") };
   }, [nodes]);
 
@@ -616,10 +687,7 @@ function Scene({ mode, selected, building, onSelect, onReady }: SiteModelProps) 
         )}
         <Surfaces nodes={nodes} list={existingRoad} />
       </group>
-      <mesh geometry={nodes.cokol.geometry} raycast={() => null}>
-        <meshStandardMaterial color="#d9d6cc" roughness={1} side={THREE.DoubleSide} />
-      </mesh>
-      <LagoonSurface mode={mode} />
+      <LagoonSurface mode={mode} complete={complete} />
 
       {/* istniejąca kładka do Kamienia Pomorskiego, widoczna we wszystkich widokach */}
       <primitive object={footbridge} />
@@ -660,6 +728,11 @@ function Scene({ mode, selected, building, onSelect, onReady }: SiteModelProps) 
       )}
 
       <ExistingGreenery mode={mode} />
+
+      {/* dalsze otoczenie wczytuje się po modelu inwestycji i nie opóźnia jego pokazania */}
+      <Suspense fallback={null}>
+        <Surroundings nodes={nodes} onReady={showAround} />
+      </Suspense>
 
       {mode === "limits" &&
         limits.map((limit, index) => (
@@ -734,13 +807,13 @@ function Controls({ fullscreen }: { fullscreen: boolean }) {
   return (
     <OrbitControls
       ref={ref}
-      target={[-40, 0, 110]}
+      target={TARGET}
       enableZoom={false}
       zoomToCursor
       screenSpacePanning={false}
       enableDamping
       minDistance={70}
-      maxDistance={1500}
+      maxDistance={2300}
       maxPolarAngle={1.45}
     />
   );
@@ -748,14 +821,14 @@ function Controls({ fullscreen }: { fullscreen: boolean }) {
 
 export default function SiteModel(props: SiteModelProps) {
   // w wąskiej, pionowej ramce kamera musi stać dalej, żeby objąć cały teren
-  const distance = window.innerWidth < 700 ? 1.8 : 1.15;
+  const distance = window.innerWidth < 700 ? 2.2 : 1.58;
 
   return (
     <Canvas
       shadows="percentage"
       frameloop="demand"
       dpr={[1, 2]}
-      camera={{ position: [-40 - 410 * distance, 370 * distance, 110 + 620 * distance], fov: 36, near: 5, far: 5000 }}
+      camera={{ position: [TARGET[0] - 330 * distance, 400 * distance, TARGET[2] + 660 * distance], fov: 36, near: 5, far: 6000 }}
       gl={{ antialias: true }}
       onCreated={({ gl, camera }) => {
         gl.shadowMap.autoUpdate = false;
@@ -770,11 +843,11 @@ export default function SiteModel(props: SiteModelProps) {
         color="#fff1dc"
         castShadow
         shadow-mapSize={[4096, 4096]}
-        shadow-camera-left={-620}
-        shadow-camera-right={620}
-        shadow-camera-top={620}
-        shadow-camera-bottom={-620}
-        shadow-camera-near={10}
+        shadow-camera-left={-1010}
+        shadow-camera-right={1010}
+        shadow-camera-top={1010}
+        shadow-camera-bottom={-1010}
+        shadow-camera-near={-500}
         shadow-camera-far={1700}
         shadow-bias={-0.0006}
         shadow-normalBias={0.6}

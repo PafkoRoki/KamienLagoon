@@ -1,8 +1,8 @@
 import * as THREE from "three";
 import { Water } from "three/examples/jsm/objects/Water.js";
 
-/** Rozmiar makiety w metrach (wschód–zachód, północ–południe). */
-const SIZE = [1400, 1350] as const;
+/** Promień okrągłej makiety w metrach. */
+export const MODEL_RADIUS = 1000;
 
 const fragmentShader = /* glsl */ `
   uniform sampler2D mirrorSampler;
@@ -34,7 +34,7 @@ const fragmentShader = /* glsl */ `
     vec2 turned = vec2(p.x * 0.82 - p.y * 0.57, p.x * 0.57 + p.y * 0.82);
 
     // odległość od brzegu w metrach
-    float shore = texture2D(shoreSampler, p / vec2(${SIZE[0]}.0, ${SIZE[1]}.0) + 0.5).r;
+    float shore = texture2D(shoreSampler, p / ${2 * MODEL_RADIUS}.0 + 0.5).r;
     shore = shore * shore * 80.0;
 
     // podmuchy wiatru: pasma gładszej i bardziej zmarszczonej wody
@@ -103,7 +103,7 @@ export function createWater(
   const depth = shore.clone();
   depth.flipY = false;
 
-  const water = new Water(new THREE.PlaneGeometry(...SIZE), {
+  const water = new Water(new THREE.CircleGeometry(MODEL_RADIUS - 0.5, 180), {
     textureWidth: reflectionSize,
     textureHeight: reflectionSize,
     waterNormals: normals,

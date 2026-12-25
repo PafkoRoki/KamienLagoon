@@ -25,6 +25,7 @@ import UMW4 from "../data/UMW4";
 import ZL8 from "../data/ZL8";
 import planImage from "../assets/map/plan-miejscowy.webp";
 import plan from "../data/planZones.json";
+import egib from "../data/egib.json";
 import { PLAN_URL, zoning, type ZoneId } from "../lib/zoning";
 import { plotMailto, stageMailto } from "../lib/contact";
 import FullscreenButton from "./FullscreenButton";
@@ -108,6 +109,8 @@ const content = {
     min: "min.",
     floors: "kond.",
     planHint: "Kliknij strefę, aby zobaczyć, co można na niej zbudować.",
+    cadastrePlan: "Morskie linie to granice działek z ewidencji gruntów (EGiB, GUGiK). Numery widać po przybliżeniu.",
+    cadastre: "Cienkie linie to granice działek z ewidencji gruntów (EGiB, GUGiK). Numery widać po przybliżeniu.",
     planSource:
       "Rysunek planu: załącznik nr 1 do uchwały nr LIII/422/10 Rady Miejskiej w Kamieniu Pomorskim z 26 marca 2010 r. Podgląd ma charakter informacyjny, wiążący jest wypis i wyrys z planu.",
     planLink: "Pełny tekst planu (PDF)",
@@ -148,6 +151,8 @@ const content = {
     min: "min.",
     floors: "storeys",
     planHint: "Click a zone to see what can be built there.",
+    cadastrePlan: "Teal lines are parcel boundaries from the land register (EGiB, GUGiK). Zoom in to see the parcel numbers.",
+    cadastre: "Thin lines are parcel boundaries from the land register (EGiB, GUGiK). Zoom in to see the parcel numbers.",
     planSource:
       "Plan drawing: appendix 1 to resolution no. LIII/422/10 of the Kamień Pomorski Town Council of 26 March 2010. This preview is for information only; the official extract from the plan is binding.",
     planLink: "Full text of the plan (PDF, in Polish)",
@@ -188,6 +193,8 @@ const content = {
     min: "mind.",
     floors: "Geschosse",
     planHint: "Klicken Sie auf eine Zone, um zu sehen, was dort gebaut werden darf.",
+    cadastrePlan: "Blaugrüne Linien sind Flurstücksgrenzen aus dem Kataster (EGiB, GUGiK). Die Nummern erscheinen beim Vergrößern.",
+    cadastre: "Dünne Linien sind Flurstücksgrenzen aus dem Kataster (EGiB, GUGiK). Die Nummern erscheinen beim Vergrößern.",
     planSource:
       "Planzeichnung: Anlage 1 zum Beschluss Nr. LIII/422/10 des Stadtrats von Kamień Pomorski vom 26. März 2010. Die Ansicht dient nur zur Information, verbindlich ist der amtliche Auszug aus dem Plan.",
     planLink: "Vollständiger Plantext (PDF, auf Polnisch)",
@@ -317,6 +324,60 @@ function PlanLayers({ language, active }: { language: Language; active: ZoneId |
         <ImageOverlay url={planImage} bounds={planBounds} alt={content[language].planTab} />
       </Pane>
     </>
+  );
+}
+
+/** Podział ewidencyjny (EGiB) w kole o średnicy modelu 3D: cienkie linie nad kolorami, a po przybliżeniu numery działek, które mieszczą się w granicach. */
+function CadastralLayer({ background }: { background: Background }) {
+  const map = useMap();
+  const light = background === "satellite";
+  // na planie miejscowym odróżnia działki od czarnych linii rysunku
+  const onPlan = background === "plan";
+
+  useEffect(() => {
+    const labels = L.layerGroup().addTo(map);
+    const update = () => {
+      labels.clearLayers();
+      const zoom = map.getZoom();
+      if (zoom < 16.5) return;
+      const view = map.getBounds().pad(0.1);
+      const pixels = 2 ** (zoom + 8) / (40075017 * Math.cos((view.getCenter().lat * Math.PI) / 180));
+      for (const [numer, lat, lng, radius] of egib.labels as [string, number, number, number][]) {
+        if (radius * pixels < 9 || !view.contains([lat, lng])) continue;
+        L.marker([lat, lng], {
+          interactive: false,
+          keyboard: false,
+          pane: "cadastre",
+          icon: L.divIcon({
+            className: `map__parcel${light ? " is-light" : onPlan ? " is-plan" : ""}`,
+            html: `<span>${numer}</span>`,
+            iconSize: [0, 0],
+          }),
+        }).addTo(labels);
+      }
+    };
+    update();
+    map.on("moveend zoomend", update);
+    return () => {
+      map.off("moveend zoomend", update);
+      labels.remove();
+    };
+  }, [map, light, onPlan]);
+
+  return (
+    <GeoJSON
+      key={background}
+      data={egib.lines as GeoJsonObject}
+      interactive={false}
+      pane="cadastre"
+      style={(feature) => ({
+        color: light ? "#ffffff" : onPlan ? "#0a7f97" : "#102a32",
+        weight: onPlan ? 1 : 0.75,
+        // na skraju koła linie stopniowo znikają
+        opacity: (light ? 0.55 : onPlan ? 0.75 : 0.4) * (feature?.properties.fade ?? 1),
+        fill: false,
+      })}
+    />
   );
 }
 
@@ -528,6 +589,9 @@ export default function Map({ focus, onShowInTable }: MapProps) {
 
                 {showPlan && <PlanLayers language={language} active={activeZone} />}
 
+                <Pane name="cadastre" style={{ zIndex: 445, pointerEvents: "none" }}>
+                  <CadastralLayer background={background} />
+                </Pane>
                 {!showPlan && layers.map(({ id, data }) => (
                   <GeoJSON
                     // nowy klucz odświeża opisy i style po zmianie języka lub wyboru w legendzie
@@ -619,7 +683,7 @@ export default function Map({ focus, onShowInTable }: MapProps) {
             <p className="map__hint">
               <span className="map__hint-mouse">{t.hintMouse}</span>
               <span className="map__hint-touch">{t.hintTouch}</span>
-              {showPlan && <> {t.planHint}</>}
+              {showPlan && <> {t.planHint}</>} {showPlan ? t.cadastrePlan : t.cadastre}
             </p>
 
             {showPlan && (
